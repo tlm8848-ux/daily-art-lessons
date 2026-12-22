@@ -3,7 +3,7 @@
 // The key below is meant to be public. The database's own rules decide who can read what.
 const Account = (() => {
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 1;
-  const MAIL = false; // turn on once Supabase can send email to anyone; until then "forgot password" takes a message instead
+  const MAIL = true; // Supabase sends email through Resend as noreply@daybrush.art; false makes "forgot password" take a message instead
   let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {};
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -204,7 +204,7 @@ const Account = (() => {
         catch (x) { b.disabled = false; b.textContent = 'Try again'; err("That didn't go through, so your account is still here. " + plain(x).say); } };
       return;
     }
-    if (mode === 'sent') { wrap('Check your email', '<p class="sum">We sent you a link. Open it on this device to finish.</p>'); mode = 'in'; return; }
+    if (mode === 'sent') { wrap('Check your email', '<p class="sum">We sent you a link. Open it on this device to finish. If it isn\'t there in a minute or two, look in your junk folder.</p>'); mode = 'in'; return; }
     if (mode === 'asked') { wrap('We have your address', '<p class="sum">We\'ll email you a link to choose a new password. Your sketchbook is safe until then, and you can keep doing the daily lesson without signing in.</p><a class="btn go" href="#today">Today\'s lesson</a>'); mode = 'in'; return; }
     if (mode === 'forgot') {
       wrap('Forgot your password?', MAIL ? `<p class="sum">We'll email you a link to choose a new one.</p><form>${emailBox()}${go}Send the link</button></form>${other('in', 'Back to sign in')}`
