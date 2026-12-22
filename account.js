@@ -3,8 +3,6 @@
 // The key below is meant to be public. The database's own rules decide who can read what.
 const Account = (() => {
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 1;
-  // Turn on once 'Confirm email' is off in Supabase or sign-up emails can be sent. Until then new people can't finish signing up, so the sketchbook doesn't offer it.
-  const INVITE = false;
   const HELP = 'https://github.com/tlm8848-ux/daily-art-lessons/issues';
   let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', signedAt = 0;
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
@@ -31,7 +29,7 @@ const Account = (() => {
 
   const WORDS = { saving: 'Saving to your account…', saved: 'Saved to your account.', failed: "Not saved to your account yet. Daybrush will keep trying.", out: "You're signed out, so new pages are only on this device." };
   const set = s => { state = s; const p = $('#kept'); if (p) p.innerHTML = line(); };
-  const line = () => app.S.uid ? `${WORDS[state] || WORDS.saving} <a href="#account">${state === 'out' ? 'Sign in' : 'Account'}</a>` : `Your pages are kept on this device only.${INVITE ? ' <a href="#account">Save them to an account</a>' : ''}`;
+  const line = () => app.S.uid ? `${WORDS[state] || WORDS.saving} <a href="#account">${state === 'out' ? 'Sign in' : 'Account'}</a>` : `Your pages are kept on this device only. <a href="#account">Save them to an account</a>`;
   const redraw = () => { if (location.hash === '#account') page(); else app.redraw(); };
 
   const touch = (ms = 1500) => { if (!app?.S.uid) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
