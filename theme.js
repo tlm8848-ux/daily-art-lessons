@@ -13,7 +13,7 @@ const THEME = {
   'tiffany-lamp': { c: '#2b3a55', t: '#fff6e0', a: '#e9a93a', b: '#1f1403', f: 'Limelight', w: 400 },
   'pixel-art': { c: '#37206b', t: '#ffffff', a: '#ff6a97', b: '#22051a', f: 'Pixelify Sans', w: 600 }
 };
-const DAY = { c: '#12383f', t: '#ffffff', a: '#ff6540', b: '#1f1009' };
+const DAY = { c: '#ffffff', t: '#171717', a: '#ff6540', b: '#1f1009' };
 { // only the letters each title needs are fetched, so ten typefaces stay tiny
   const got = new Set();
   THEME.load = id => { const h = THEME[id]; if (!h || got.has(id)) return; got.add(id); const name = LESSONS.find(l => l.id === id).style, s = document.createElement('link'); s.rel = 'stylesheet';

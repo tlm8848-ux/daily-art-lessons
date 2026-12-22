@@ -5,13 +5,13 @@
 <link rel="icon" href="daybrush-favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="daybrush-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Daybrush">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#12292d" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#ffffff">
 <meta name="description" content="Learn one art style a day: where it came from, then how to make it yourself. For all skill levels.">
 <link rel="manifest" href="site.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--a:#ff6540;--b:#1f1009;--bg:light-dark(#fff,#12292d);--ink:light-dark(#10201f,#f2f4ef);--soft:light-dark(#566363,#a9bcbb);--line:light-dark(#d9dfde,#34504f);--gap:max(20px,5vw)}
+:root{color-scheme:light;--a:#ff6540;--b:#1f1009;--bg:#fff;--ink:#171717;--soft:#5e5e5e;--line:#dcdcdc;--gap:max(20px,5vw)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.55 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
@@ -34,7 +34,6 @@ button,a,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation
 #view{touch-action:pan-y pinch-zoom;min-height:80vh}
 #top{display:flex;align-items:center;justify-content:space-between;padding:10px var(--gap);padding-top:max(10px,env(safe-area-inset-top))}
 #mark img{height:30px;width:auto}.lesson #top{display:none}
-.on-dark{display:none!important}@media(prefers-color-scheme:dark){.on-dark{display:block!important}.on-light{display:none!important}}
 #tabs{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;padding:4px 0 max(4px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 #tabs a{display:grid;justify-items:center;align-content:center;min-height:52px;font-size:13px;font-weight:600;text-decoration:none;color:var(--soft)}#tabs a[aria-current]{color:var(--ink)}
 body:not(.lesson) #view{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -69,7 +68,7 @@ input[type=range]{width:100%;height:44px;margin:-6px 0;accent-color:var(--ink);c
 .found{display:grid;gap:4px;min-height:7em;align-content:start}
 .past{margin-top:26px;display:grid;gap:28px}.past b{display:block;font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-.02em}.past h3{margin:8px 0 2px}.past p{max-width:52ch}
 .quiz{max-width:640px}.quiz div{margin:18px 0 14px;border-bottom:1px solid var(--line)}.quiz button{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
-.quiz button.right,.quiz button.wrong{font-weight:700}.quiz button.right::after{content:" ✓";color:light-dark(#1b7a45,#6fd39a)}.quiz button.wrong{color:var(--soft);text-decoration:line-through}
+.quiz button.right,.quiz button.wrong{font-weight:700}.quiz button.right::after{content:" ✓";color:#1b7a45}.quiz button.wrong{color:var(--soft);text-decoration:line-through}
 .extra{border-block:1px solid var(--line)}.extra summary{display:flex;justify-content:space-between;align-items:center;min-height:60px;cursor:pointer;font-weight:600;list-style:none}.extra summary::-webkit-details-marker{display:none}.extra summary::after{content:"+";font-size:26px;font-weight:400}.extra[open] summary::after{content:"–"}
 .extra>:not(summary){margin-bottom:24px}dl{display:grid;gap:14px;max-width:58ch}dt{font-weight:700}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair img{width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:8px}
 #sets{margin-top:34px}
@@ -85,7 +84,7 @@ input[type=range]{width:100%;height:44px;margin:-6px 0;accent-color:var(--ink);c
 .check{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;font-weight:600}.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{position:relative;cursor:pointer}.opts input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .opts span{display:flex;align-items:center;min-height:44px;padding:6px 14px;font-size:16px;border:1px solid var(--line)}.opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.opts input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
-#box{width:min(500px,100% - 32px);max-height:calc(100% - 40px);border:0;padding:30px 26px;background:var(--bg);color:var(--ink)}#box[open]{display:grid;gap:22px;justify-items:start;animation:rise .25s ease-out}#box::backdrop{background:light-dark(#fffffff0,#12292df0)}#box:has(.held){width:min(760px,100% - 32px);padding:0;overflow:visible auto}
+#box{width:min(500px,100% - 32px);max-height:calc(100% - 40px);border:0;padding:30px 26px;background:var(--bg);color:var(--ink)}#box[open]{display:grid;gap:22px;justify-items:start;animation:rise .25s ease-out}#box::backdrop{background:#fffffff0}#box:has(.held){width:min(760px,100% - 32px);padding:0;overflow:visible auto}
 .held{display:grid;gap:8px;width:100%}.held img{width:100%;max-height:62vh;object-fit:contain;object-position:left;margin-bottom:10px}.held .tools{margin-top:12px}
 /* loading, pulling, messages */
 @keyframes spin{to{rotate:1turn}}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
@@ -111,7 +110,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;font-we
 </style></head><body>
 
 <div id="boot"><svg class="ring" viewBox="0 0 50 50" role="img" aria-label="Loading"><g><circle cx="25" cy="25" r="18.5" pathLength="100"/><circle cx="25" cy="25" r="21.2" pathLength="100"/><circle cx="25" cy="25" r="15.8" pathLength="100"/></g></svg></div>
-<header id="top"><button id="mark" aria-label="Daybrush, back to today"><img class="on-light" src="daybrush-logo.svg" alt=""><img class="on-dark" src="daybrush-logo-white.svg" alt=""></button>
+<header id="top"><button id="mark" aria-label="Daybrush, back to today"><img src="daybrush-logo.svg" alt=""></button>
 <nav id="tabs" aria-label="Main">
 <a href="#today" data-tab="today"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 13.6C6 9.5 9.5 6 13.3 2.6C17 5.6 20.5 9 24.2 13L22.3 14.8L21 13.7C21.3 17 21 20 21.2 23.2L15.5 23.5L15.3 16.5L10.8 16.3L10.6 23.4L5 23.1C5.2 20 4.8 17 5.1 13.9L3.7 15.3Z"/></svg><span>Today</span></a>
 <a href="#sketchbook" data-tab="sketchbook"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.3 3.2L23.5 2.5L24 23L2.6 23.6ZM5.2 6L5.4 20.7L21.2 20.2L20.8 5.5ZM7 18.8L11 12L13.7 15.4L16.3 11.3L19.6 18.4ZM9 8.2L11.4 8L11.5 10.3L9.2 10.5Z"/></svg><span>Sketchbook</span></a>
@@ -125,22 +124,22 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;font-we
 <div id="pull" hidden></div><div id="toast" role="status" hidden></div><dialog id="box" aria-labelledby="box-title"></dialog>
 <footer id="foot" hidden><button class="btn plain" id="back">Back</button><button class="btn go" id="next">Next</button></footer>
 
-<script src="base.js?v=1797910550"></script>
-<script src="marks.js?v=1797910550"></script>
-<script src="calendar.js?v=1797910550"></script>
-<script src="theme.js?v=1797910550"></script>
-<script src="lesson-impressionism.js?v=1797910550"></script>
-<script src="lesson-ukiyo-e.js?v=1797910550"></script>
-<script src="lesson-pop-art.js?v=1797910550"></script>
-<script src="lesson-post-impressionism.js?v=1797910550"></script>
-<script src="lesson-chinese-ink-landscape.js?v=1797910550"></script>
-<script src="lesson-pointillism.js?v=1797910550"></script>
-<script src="lesson-islamic-geometric-design.js?v=1797910550"></script>
-<script src="lesson-cubism.js?v=1797910550"></script>
-<script src="lesson-art-nouveau.js?v=1797910550"></script>
-<script src="lesson-pixel-art.js?v=1797910550"></script>
-<script src="lesson-tiffany-lamp.js?v=1797910550"></script>
-<script src="practice.js?v=1797910550"></script>
-<script src="ui.js?v=1797910550"></script>
-<script src="app.js?v=1797910550"></script>
+<script src="base.js?v=1797910862"></script>
+<script src="marks.js?v=1797910862"></script>
+<script src="calendar.js?v=1797910862"></script>
+<script src="theme.js?v=1797910862"></script>
+<script src="lesson-impressionism.js?v=1797910862"></script>
+<script src="lesson-ukiyo-e.js?v=1797910862"></script>
+<script src="lesson-pop-art.js?v=1797910862"></script>
+<script src="lesson-post-impressionism.js?v=1797910862"></script>
+<script src="lesson-chinese-ink-landscape.js?v=1797910862"></script>
+<script src="lesson-pointillism.js?v=1797910862"></script>
+<script src="lesson-islamic-geometric-design.js?v=1797910862"></script>
+<script src="lesson-cubism.js?v=1797910862"></script>
+<script src="lesson-art-nouveau.js?v=1797910862"></script>
+<script src="lesson-pixel-art.js?v=1797910862"></script>
+<script src="lesson-tiffany-lamp.js?v=1797910862"></script>
+<script src="practice.js?v=1797910862"></script>
+<script src="ui.js?v=1797910862"></script>
+<script src="app.js?v=1797910862"></script>
 </body></html>
