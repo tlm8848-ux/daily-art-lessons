@@ -17,7 +17,8 @@ const KEY = 'easel-v1';
 let S = { level: 'new', mat: 'any', D: {}, book: [], buzz: true, asked: false, from: null };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 let saveFailed = false;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; } };
+// photos already in someone's account are shown from there, so they take no room here; save(true) means the account doesn't need telling
+const save = quiet => { try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => k === 'img' && v && !v.startsWith('data:') ? null : v)); saveFailed = false; } catch { saveFailed = true; } if (!quiet) Account.touch(); };
 let TODAY = dayNow();
 const piece = n => S.book.find(b => b.day === n);
 for (const b of S.book) if (b.day === undefined) { // pieces from before lessons had days
@@ -27,7 +28,7 @@ S.from = Math.min(S.from ?? TODAY, TODAY, ...S.book.filter(b => b.day >= 0).map(
 UI.setBuzz(S.buzz);
 const at = n => S.D[n] ||= { read: false, m: 0 };
 const lv = () => LEVELS.find(l => l.id === S.level) || LEVELS[0];
-const open = n => n === TODAY || !!S.own && n < TODAY + AHEAD;
+const open = n => n === TODAY || n < TODAY && Account.sub() || !!S.own && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
 let photo = null, stop = () => {}, cur = null;
 
@@ -65,28 +66,29 @@ today() { cover(TODAY); },
 sketchbook() {
   const months = []; for (let n = S.from; n <= TODAY; n++) { const m = say(n, { month: 'long', year: 'numeric' }); if (months[0]?.m !== m) months.unshift({ m, days: [] }); months[0].days.push(n); }
   const total = TODAY - S.from + 1, full = months.flatMap(m => m.days).filter(piece).length, loose = S.book.filter(b => b.day === undefined);
-  view.innerHTML = `<section class="page"><h1>Sketchbook</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p>
+  view.innerHTML = `<section class="page"><h1>Sketchbook</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p><p class="small" id="kept">${Account.line()}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
   <p class="on"><a class="quiet" href="#past">Past lessons</a></p>
   <details class="extra" id="sets"><summary>Settings</summary>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
-  <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations on phones that support them</label>
-  <p class="small">Your pages and photos are kept in this browser, on this device only.</p></details></section>`;
+  <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations on phones that support them</label></details></section>`;
   view.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; S.asked = true; save(); });
   $('#buzz').onchange = e => { S.buzz = e.target.checked; UI.setBuzz(S.buzz); save(); UI.buzz(); };
   view.querySelectorAll('[data-day]').forEach(b => b.onclick = () => show(piece(+b.dataset.day)));
   view.querySelectorAll('[data-loose]').forEach(b => b.onclick = () => show(S.book[+b.dataset.loose]));
 },
 past(want) {
+  const all = S.own || Account.sub();
   const l = want >= 0 ? lessonOf(want) : null, last = S.own ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].reverse().filter(n => n !== TODAY);
   view.innerHTML = `<section class="page"><h1>Past lessons</h1>
   ${S.own ? '<p class="sum">Testing view. Every lesson is open on this device, including the ones still to come.</p><button class="btn" id="own-off">Turn off testing view</button>'
-  : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. A subscription will open the ones you missed, so you can fill those pages in.</p>
+  : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. A subscription will open the ones you missed, so you can fill those pages in.</p>
   <p class="soon">The subscription isn't ready yet. There is nothing to buy here, and nobody is being charged.</p>`}
-  ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : S.own ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${S.own ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
+  ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
   <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
-}};
+},
+account() { Account.page(); }};
 
 // one finished piece, seen large
 function show(b) {
@@ -174,7 +176,7 @@ make(l, n, dir = 0) {
   }
   const keep = () => {
     if (n > TODAY) { location.hash = 'past'; UI.toast('Testing a future lesson, so nothing was saved.'); return; }
-    const was = piece(n), i = S.book.indexOf(was), b = { day: n, style: l.style, level: lv().name, date: say(n, { month: 'long', day: 'numeric', year: 'numeric' }), img: photo };
+    const was = piece(n), i = S.book.indexOf(was), b = { day: n, style: l.style, level: lv().name, date: say(n, { month: 'long', day: 'numeric', year: 'numeric' }), img: photo, cloud: !!was?.cloud && !photo?.startsWith('data:') };
     if (was) S.book[i] = b; else S.book.unshift(b);
     S.from = Math.min(S.from, n); save();
     if (saveFailed) { if (was) S.book[i] = was; else S.book.shift(); save(); $('#err').textContent = 'This browser has no room left. Remove an older piece from your sketchbook, or save without a photo.'; $('#err').scrollIntoView({ block: 'center' }); return; }
@@ -186,7 +188,7 @@ make(l, n, dir = 0) {
 const nav = { next: null, back: null }, TABS = ['today', 'sketchbook'], places = {};
 let from = null;
 function read() {
-  const h = location.hash.slice(1); if (h === 'sketchbook' || h === 'you') return { page: 'sketchbook', d: 1 }; if (h === 'past') return { page: 'past', d: 2 };
+  const h = location.hash.slice(1); if (h === 'sketchbook' || h === 'you') return { page: 'sketchbook', d: 1 }; if (h === 'past' || h === 'account') return { page: h, d: 2 };
   const m = h.match(/^(?:day-(\d{1,5}))?-?(history|make)?$/), n = m?.[1] ? +m[1] : TODAY, part = m?.[2];
   if (!open(n)) return n < TODAY ? { page: 'past', want: n, d: 2 } : { page: 'today', d: 0 };
   return part ? { n, part, d: part === 'make' ? 21 : 20 } : n === TODAY ? { page: 'today', d: 0 } : { n, d: 3 };
@@ -205,7 +207,7 @@ function go() {
   } else if (w.page) P[w.page](w.want); else cover(n);
   UI.waitFor(view); UI.hush(); scrollTo(0, w.d === 1 && from?.d > 1 && from.d < 20 ? places[h] || 0 : 0); from = { h, d: w.d }; UI.enter(dir);
 }
-const refresh = () => { TODAY = dayNow(); go(); };
+const refresh = () => { TODAY = dayNow(); go(); Account.touch(0); };
 $('#next').onclick = () => nav.next?.(); $('#back').onclick = () => nav.back?.();
 const UPTO = { 1: 'today', 2: 'sketchbook', 3: 'past' };
 // the last screen of a lesson saves your piece, so that takes a real tap
@@ -226,6 +228,8 @@ async function unlock() {
   const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (sum === KEYSUM) { S.own = true; save(); } go(); return true;
 }
+Account.start({ S, save, date: n => say(n, { month: 'long', day: 'numeric', year: 'numeric' }), today: () => TODAY,
+  redraw() { const w = read(); if (box.open) return; if (w.page === 'sketchbook') { const y = scrollY, o = $('#sets')?.open; P.sketchbook(); if (o) $('#sets').open = true; scrollTo(0, y); } else if (w.page === 'today') cover(TODAY); } });
 history.scrollRestoration = 'manual'; addEventListener('hashchange', async () => { if (!await unlock()) go(); });
 unlock().then(did => { if (!did) go(); const im = $('.wall img'), hide = () => { const b = $('#boot'); if (b) { b.classList.add('off'); setTimeout(() => b.remove(), 300); } };
   if (!im || im.complete) hide(); else { im.addEventListener('load', hide); im.addEventListener('error', hide); setTimeout(hide, 2500); } });

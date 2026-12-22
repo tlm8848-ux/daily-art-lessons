@@ -86,6 +86,11 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;color:v
 .opts span{display:flex;align-items:center;min-height:44px;padding:6px 16px;background:var(--wash)}.opts input:checked+span{background:#000;color:#fff}.opts input:focus-visible+span{outline:2px solid #000;outline-offset:3px}
 #box{width:min(480px,100% - 48px);max-height:calc(100% - 40px);border:0;padding:0;background:#fff;color:#000}#box[open]{display:grid;gap:28px;justify-items:start;animation:rise .25s ease-out}#box::backdrop{background:#fff}#box:has(.held){width:min(760px,100% - 48px)}
 .held{display:grid;gap:8px;width:100%}.held img{width:100%;max-height:62vh;object-fit:contain;object-position:left;margin-bottom:14px}.held .tools{margin-top:14px}
+/* the account page */
+#kept{margin-top:10px;max-width:50ch}
+.acct form{display:grid;gap:22px;max-width:400px;margin:34px 0 26px;justify-items:start}.acct .go{margin-top:6px}.acct .tools{margin:26px 0 10px}.acct .tools .btn{margin-right:24px;text-decoration:underline;text-underline-offset:5px}.acct .extra{margin-top:30px;max-width:50ch}
+.field{display:grid;gap:8px;width:100%}.field input{width:100%;min-height:52px;padding:10px 16px;font:400 17px/1.4 var(--sans);color:inherit;background:var(--wash);border:0;border-radius:0;-webkit-appearance:none;appearance:none}
+.acct .quiet{margin-right:24px}.acct .foot{margin-top:44px}
 /* loading, pulling, messages */
 @keyframes spin{to{rotate:1turn}}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 #boot{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#fff;transition:opacity .28s}#boot.off{opacity:0;pointer-events:none}.load{position:absolute;inset:0;display:grid;place-items:center}.waiting{min-height:240px;min-width:240px;position:relative}
@@ -121,22 +126,23 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;color:v
 <div id="pull" hidden></div><div id="toast" role="status" hidden></div><dialog id="box" aria-labelledby="box-title"></dialog>
 <footer id="foot" hidden><button class="btn plain" id="back">Back</button><button class="btn go" id="next">Next</button></footer>
 
-<script src="base.js?v=1797911285"></script>
-<script src="marks.js?v=1797911285"></script>
-<script src="calendar.js?v=1797911285"></script>
-<script src="theme.js?v=1797911285"></script>
-<script src="lesson-impressionism.js?v=1797911285"></script>
-<script src="lesson-ukiyo-e.js?v=1797911285"></script>
-<script src="lesson-pop-art.js?v=1797911285"></script>
-<script src="lesson-post-impressionism.js?v=1797911285"></script>
-<script src="lesson-chinese-ink-landscape.js?v=1797911285"></script>
-<script src="lesson-pointillism.js?v=1797911285"></script>
-<script src="lesson-islamic-geometric-design.js?v=1797911285"></script>
-<script src="lesson-cubism.js?v=1797911285"></script>
-<script src="lesson-art-nouveau.js?v=1797911285"></script>
-<script src="lesson-pixel-art.js?v=1797911285"></script>
-<script src="lesson-tiffany-lamp.js?v=1797911285"></script>
-<script src="practice.js?v=1797911285"></script>
-<script src="ui.js?v=1797911285"></script>
-<script src="app.js?v=1797911285"></script>
+<script src="base.js?v=1797911529"></script>
+<script src="marks.js?v=1797911529"></script>
+<script src="calendar.js?v=1797911529"></script>
+<script src="theme.js?v=1797911529"></script>
+<script src="lesson-impressionism.js?v=1797911529"></script>
+<script src="lesson-ukiyo-e.js?v=1797911529"></script>
+<script src="lesson-pop-art.js?v=1797911529"></script>
+<script src="lesson-post-impressionism.js?v=1797911529"></script>
+<script src="lesson-chinese-ink-landscape.js?v=1797911529"></script>
+<script src="lesson-pointillism.js?v=1797911529"></script>
+<script src="lesson-islamic-geometric-design.js?v=1797911529"></script>
+<script src="lesson-cubism.js?v=1797911529"></script>
+<script src="lesson-art-nouveau.js?v=1797911529"></script>
+<script src="lesson-pixel-art.js?v=1797911529"></script>
+<script src="lesson-tiffany-lamp.js?v=1797911529"></script>
+<script src="practice.js?v=1797911529"></script>
+<script src="ui.js?v=1797911529"></script>
+<script src="account.js?v=1797911529"></script>
+<script src="app.js?v=1797911529"></script>
 </body></html>
