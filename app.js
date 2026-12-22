@@ -67,11 +67,11 @@ async function readPhoto(file) {
 const LEGAL = '<p class="legal small"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="./?help#account">Help</a></p>';
 // the front wall: the date, one artwork, its title and why it was chosen for today
 function cover(n) {
-  const l = lessonOf(n), me = at(n), done = piece(n);
+  const l = lessonOf(n), me = at(n), done = piece(n), next = `<a class="quiet" id="all" href="#past">${n === TODAY ? `Tomorrow: ${lessonOf(n + 1).style}` : 'All lessons'}</a>`;
   view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
-  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share my piece</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}<button class="quiet" id="share">Share this lesson</button>`}<a class="quiet" id="all" href="#past">See what's coming up</a></div></section>${LEGAL}`;
+  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a>${next}<button class="quiet" id="share">Share my piece</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : n === TODAY ? "Start today's lesson" : 'Start this lesson'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day, and it&rsquo;s free. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}${next}<button class="quiet" id="share">Share this lesson</button>`}</div></section>${LEGAL}`;
   $('#share').onclick = () => done ? share(done) : invite(n);
 }
 
