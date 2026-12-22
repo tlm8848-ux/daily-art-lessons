@@ -163,13 +163,13 @@ const Account = (() => {
   const num = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   function people(r) {
-    const today = app.today(), row = (when, what, more) => `<li><div style="grid-template-columns:72px 1fr;row-gap:2px"><time>${when}</time><b style="overflow-wrap:anywhere">${what}</b><small style="grid-column:2">${more}</small></div></li>`;
-    const list = (head, rows, none) => `<h2>${head}</h2>${rows.length ? `<ol class="days" style="margin-top:0">${rows.join('')}</ol>` : `<p>${none}</p>`}`;
+    const today = app.today(), row = (when, what, ...more) => `<li style="display:grid;grid-template-columns:72px 1fr;align-items:baseline;padding:12px 0"><time class="small">${when}</time><div style="overflow-wrap:anywhere"><p style="font:400 21px/1.3 var(--serif)">${what}</p>${more.map(m => `<p class="small">${m}</p>`).join('')}</div></li>`;
+    const list = (head, rows, none) => `<h2>${head}</h2>${rows.length ? `<ol style="max-width:560px">${rows.join('')}</ol>` : `<p>${none}</p>`}`;
     return `<p class="sum">${num(r.total, 'person has an account', 'people have accounts')}. ${r.week} joined in the last 7 days.${r.waiting ? ` ${num(r.waiting, "more hasn't", "more haven't")} confirmed their email yet.` : ''}</p>
       <p class="small">Your own account isn't counted, and neither are people who use Daybrush without one.</p>
       <h2>Help messages</h2>${r.help.length ? r.help.map(h => `<div class="field"><p class="small">${esc(h.email)}, ${day(h.created_at)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(h.message || (h.topic === 'password' ? 'Needs a link to choose a new password.' : ''))}</p><div class="tools"><a class="quiet" href="mailto:${encodeURIComponent(h.email).replace('%40', '@')}?subject=Daybrush">Reply by email</a><button class="quiet" type="button" data-answered="${+h.id}">Mark as answered</button></div></div>`).join('') : '<p>No messages waiting.</p>'}
       ${list('Lessons', r.days.map(d => row(day(app.date(d.day)), esc(d.style), `${d.made} made it${d.day < today ? `, ${d.back} back the next day` : ' so far'}`)), 'Nobody has saved a piece yet.')}
-      ${list('People', r.people.map(p => row(day(p.joined), `${esc(p.name || p.email)}${p.name ? `</b><small style="grid-column:2;overflow-wrap:anywhere">${esc(p.email)}</small><b hidden>` : ''}`, p.confirmed ? `${num(p.made, 'piece', 'pieces')}${p.seen ? `, last here ${day(p.seen)}` : ''}` : 'Not confirmed')), 'Nobody else has an account yet.')}<p class="on"></p>`;
+      ${list('People', r.people.map(p => row(day(p.joined), esc(p.name || p.email), ...(p.name ? [esc(p.email)] : []), p.confirmed ? `${num(p.made, 'piece', 'pieces')}${p.seen ? `, last here ${day(p.seen)}` : ''}` : 'Not confirmed')), 'Nobody else has an account yet.')}<p class="on"></p>`;
   }
   async function showPeople() {
     const put = html => { const p = $('#people'); if (p) p.innerHTML = html; };
