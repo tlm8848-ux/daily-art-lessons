@@ -5,7 +5,8 @@ const Account = (() => {
   const Phone = window.Phone, SITE = Phone ? 'https://daybrush.art/' : location.origin + location.pathname; // the iPhone app sends people to the website for links in emails
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 2;
   const MAIL = true; // Supabase sends email through Resend as noreply@daybrush.art; false makes "forgot password" take a message instead
-  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {};
+  const MORNING = false; // the morning email; true once RESEND_API_KEY is set in Supabase
+  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {}, stopping = null;
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isData = s => !!s && s.startsWith('data:'), piece = d => app.S.book.find(b => b.day === d);
@@ -75,10 +76,10 @@ const Account = (() => {
   }
 
   async function match(id) {
-    const S = app.S, before = JSON.stringify([S.book, S.from, S.sub, S.all, S.name]);
+    const S = app.S, before = JSON.stringify([S.book, S.from, S.sub, S.all, S.name, S.morning]);
     const still = () => { if (user?.id !== id) throw new Error('signed out'); };
     const rows = []; for (let i = 0; ; i += 1000) { const r = await ok(db.from('pieces').select('day,style,level,has_photo,photo_at').order('day').range(i, i + 999)); rows.push(...r); if (r.length < 1000) break; }
-    const [me, pass] = await Promise.all([ok(db.from('profiles').select('name,level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at,all_days,is_owner').maybeSingle())]);
+    const [me, pass, mail] = await Promise.all([ok(db.from('profiles').select('name,level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at,all_days,is_owner').maybeSingle()), MORNING ? ok(db.from('morning_emails').select('enabled,zone').maybeSingle()) : null]);
     still(); if (!me) { await leave(); redraw(); UI.toast('This account was deleted, so its pages are gone from this device too.'); throw new Error('account gone'); }
     const known = S.cloud ||= {}, there = new Map(rows.map(r => [r.day, r]));
 
@@ -93,7 +94,8 @@ const Account = (() => {
     for (const b of S.book) if (b.saved && !there.has(b.day)) b.saved = false;
     S.book.sort((a, b) => (b.day ?? -1) - (a.day ?? -1));
     if (me.level && (!S.prof || S.prof === S.level + '|' + S.mat)) { S.level = me.level; S.mat = me.materials || S.mat; S.asked = true; }
-    S.name = me.name || ''; S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; S.all = !!S.sub && pass.all_days; S.owner = !!pass?.is_owner; app.save(true);
+    S.name = me.name || ''; S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; S.all = !!S.sub && pass.all_days; S.owner = !!pass?.is_owner; S.morning = !!mail?.enabled; app.save(true);
+    if (MORNING && (mail ? mail.enabled && mail.zone !== zone() : user.user_metadata?.morning)) await setMorning(true).catch(() => {}); // asked for at sign-up, or in a new time zone now
 
     // from this device to the account
     let trouble = null;
@@ -116,14 +118,14 @@ const Account = (() => {
     if (mine.level !== me.level || mine.materials !== me.materials || mine.first_day !== me.first_day) await ok(db.from('profiles').update(mine).eq('id', id));
     still(); if (S.asked) S.prof = S.level + '|' + S.mat;
 
-    app.save(true); if (JSON.stringify([S.book, S.from, S.sub, S.all, S.name]) !== before) app.redraw();
+    app.save(true); if (JSON.stringify([S.book, S.from, S.sub, S.all, S.name, S.morning]) !== before) app.redraw();
     if (trouble) throw trouble;
   }
 
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail', 'owner']) delete S[k]; removed.clear(); report = null; if (Phone) Phone.forget(); else try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail', 'owner', 'morning']) delete S[k]; removed.clear(); report = null; if (Phone) Phone.forget(); else try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -159,18 +161,30 @@ const Account = (() => {
   };
   const title = () => app.S.uid && app.S.name ? `${esc(app.S.name)}’s sketchbook` : 'Sketchbook';
 
+  // The morning email: off until someone asks for it, and sent at 8 in their own morning
+  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } };
+  const setMorning = async on => { await load(); await ok(db.rpc('set_morning_email', { p_on: on, p_zone: zone() })); app.S.morning = on; app.save(true); };
+  const PROMISE = "You'll get each day's lesson by email, starting tomorrow morning.";
+  // a quiet link for the Today page, or nothing when they already get it
+  const morning = () => !MORNING || app.S.morning ? '' : '<button class="quiet" type="button" data-morning>Email me each morning</button>';
+  document.addEventListener('click', async e => { const b = e.target.closest?.('[data-morning]'); if (!b) return;
+    if (!user) { if (!app.S.uid) { typed.morning = true; mode = 'new'; } location.hash = 'account'; return; }
+    b.disabled = true; try { await setMorning(true); UI.toast(PROMISE); app.redraw(); } catch { b.disabled = false; UI.toast("That didn't save. Try again."); } });
+  // the link at the bottom of the email, which works without signing in
+  const stop = () => { stopping = 'now'; page(); load().then(() => ok(db.rpc('stop_morning_email', { p_token: typed.stop }))).then(() => { stopping = 'done'; app.S.morning = false; app.save(true); }, () => { stopping = 'failed'; }).then(() => { if (mode === 'stop') page(); }); };
+
   // The owner's page: who has an account and which days they made. The database refuses it to every other account.
   let report = null;
   const num = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   function people(r) {
-    const today = app.today(), row = (when, what, more) => `<li><div style="grid-template-columns:72px 1fr;row-gap:2px"><time>${when}</time><b style="overflow-wrap:anywhere">${what}</b><small style="grid-column:2">${more}</small></div></li>`;
-    const list = (head, rows, none) => `<h2>${head}</h2>${rows.length ? `<ol class="days" style="margin-top:0">${rows.join('')}</ol>` : `<p>${none}</p>`}`;
-    return `<p class="sum">${num(r.total, 'person has an account', 'people have accounts')}. ${r.week} joined in the last 7 days.${r.waiting ? ` ${num(r.waiting, "more hasn't", "more haven't")} confirmed their email yet.` : ''}</p>
+    const today = app.today(), row = (when, what, ...more) => `<li style="display:grid;grid-template-columns:72px 1fr;align-items:baseline;padding:12px 0"><time class="small">${when}</time><div style="overflow-wrap:anywhere"><p style="font:400 21px/1.3 var(--serif)">${what}</p>${more.map(m => `<p class="small">${m}</p>`).join('')}</div></li>`;
+    const list = (head, rows, none) => `<h2>${head}</h2>${rows.length ? `<ol style="max-width:560px">${rows.join('')}</ol>` : `<p>${none}</p>`}`;
+    return `<p class="sum">${num(r.total, 'person has an account', 'people have accounts')}. ${r.week} joined in the last 7 days.${r.waiting ? ` ${num(r.waiting, "more hasn't", "more haven't")} confirmed their email yet.` : ''}${r.mornings ? ` ${num(r.mornings, 'gets', 'get')} the morning email, and there's room for 80 a day.` : ''}</p>
       <p class="small">Your own account isn't counted, and neither are people who use Daybrush without one.</p>
       <h2>Help messages</h2>${r.help.length ? r.help.map(h => `<div class="field"><p class="small">${esc(h.email)}, ${day(h.created_at)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(h.message || (h.topic === 'password' ? 'Needs a link to choose a new password.' : ''))}</p><div class="tools"><a class="quiet" href="mailto:${encodeURIComponent(h.email).replace('%40', '@')}?subject=Daybrush">Reply by email</a><button class="quiet" type="button" data-answered="${+h.id}">Mark as answered</button></div></div>`).join('') : '<p>No messages waiting.</p>'}
       ${list('Lessons', r.days.map(d => row(day(app.date(d.day)), esc(d.style), `${d.made} made it${d.day < today ? `, ${d.back} back the next day` : ' so far'}`)), 'Nobody has saved a piece yet.')}
-      ${list('People', r.people.map(p => row(day(p.joined), `${esc(p.name || p.email)}${p.name ? `</b><small style="grid-column:2;overflow-wrap:anywhere">${esc(p.email)}</small><b hidden>` : ''}`, p.confirmed ? `${num(p.made, 'piece', 'pieces')}${p.seen ? `, last here ${day(p.seen)}` : ''}` : 'Not confirmed')), 'Nobody else has an account yet.')}<p class="on"></p>`;
+      ${list('People', r.people.map(p => row(day(p.joined), esc(p.name || p.email), ...(p.name ? [esc(p.email)] : []), p.confirmed ? `${num(p.made, 'piece', 'pieces')}${p.seen ? `, last here ${day(p.seen)}` : ''}` : 'Not confirmed')), 'Nobody else has an account yet.')}<p class="on"></p>`;
   }
   async function showPeople() {
     const put = html => { const p = $('#people'); if (p) p.innerHTML = html; };
@@ -210,6 +224,10 @@ const Account = (() => {
       return form(async d => { await ok(db.rpc('ask_for_help', { p_email: d.get('email').trim(), p_topic: 'other', p_message: d.get('message') })); turn('thanks'); });
     }
     if (mode === 'thanks') { wrap('Message sent', `<p class="sum">Thank you. We'll answer by email.</p>`); mode = 'in'; return; }
+    if (mode === 'stop') {
+      wrap(stopping === 'failed' ? "That didn't go through" : 'Morning emails', stopping === 'done' ? `<p class="sum">You won't get them any more. You can turn them back on whenever you like, on the Account page.</p>` : stopping === 'failed' ? '<p class="sum">Check your connection, then try again.</p><button class="btn go" id="again">Stop the emails</button>' : '<p class="sum">Turning them off…</p>');
+      if ($('#again')) $('#again').onclick = stop; return;
+    }
     if (waiting()) return wrap('Account', `<p class="sum">${esc(S.mail || '')}</p><p>${state === 'failed' ? "You're still signed in, but Daybrush can't reach your account right now. It will keep trying." : 'Opening your account…'}</p>`);
     if (user && mode === 'people') { wrap("Who's using Daybrush", `<div id="people">${report ? people(report) : '<p>One moment…</p>'}</div>${other('in', 'Back to your account')}`); return showPeople(); }
     if (user && mode === 'reset') {
@@ -221,8 +239,10 @@ const Account = (() => {
       return form(async d => { const name = d.get('name').trim(); await ok(db.from('profiles').update({ name: name || null }).eq('id', user.id)); if (user.user_metadata?.name) await ok(db.auth.updateUser({ data: { name: null } })); S.name = name; app.save(true); turn('in'); UI.toast(name ? 'Your name is saved.' : 'Your name is removed.'); });
     }
     if (user) {
-      wrap(S.name ? esc(S.name) : 'Account', `<p class="sum">${email}</p><p id="kept">${line()}</p><div class="tools">${other('name', S.name ? 'Change name' : 'Add your name')}${other('reset', 'Change password')}${S.owner ? other('people', "Who's using Daybrush") : ''}<button class="quiet" id="out">Sign out</button></div><p id="err" role="alert"></p>
+      wrap(S.name ? esc(S.name) : 'Account', `<p class="sum">${email}</p><p id="kept">${line()}</p><div class="tools">${other('name', S.name ? 'Change name' : 'Add your name')}${other('reset', 'Change password')}${S.owner ? other('people', "Who's using Daybrush") : ''}<button class="quiet" id="out">Sign out</button></div>${MORNING ? `<label class="check"><input type="checkbox" id="morning"${S.morning ? ' checked' : ''}>Email me each morning with the day's lesson</label>` : ''}<p id="err" role="alert"></p>
         <details class="extra"><summary>Delete account</summary><p>This removes your account, your sketchbook and every photo in it, here and on your other devices. It can't be undone.</p><button class="btn" id="erase">Delete my account</button></details>`);
+      if (MORNING) $('#morning').onchange = async e => { const i = e.target, on = i.checked; i.disabled = true; err('');
+        try { await setMorning(on); UI.toast(on ? PROMISE : "You won't get morning emails any more."); } catch { i.checked = !on; err("That didn't save. Check your connection and try again."); } i.disabled = false; };
       let sure = false; $('#kept a')?.remove();
       $('#out').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'One moment…'; await sync(); const n = unsaved(); b.disabled = false; b.textContent = 'Sign out';
         if (n && !sure) { sure = true; b.textContent = 'Sign out anyway'; return err(`${n === 1 ? "One page isn't" : `${n} pages aren't`} saved to your account yet, and signing out would remove ${n === 1 ? 'it' : 'them'} from this device.`); }
@@ -252,11 +272,12 @@ const Account = (() => {
     wrap('Create an account', `<p class="sum">${pages ? `${pages === 1 ? 'The page you made goes' : `The ${pages} pages you made go`} into your account, so you can open your sketchbook on any phone or computer.` : 'Your sketchbook gets saved to your account, so you can open it on any phone or computer.'} It's free.</p>
       ${S.uid ? `<p>The sketchbook on this device belongs to another account. A new account starts empty, and those pages come off this device.${loose ? ` ${loose === 1 ? "One of them isn't" : `${loose} of them aren't`} saved to that account yet, so sign in to it first if you want to keep ${loose === 1 ? 'it' : 'them'}.` : ' They stay in that account.'}</p>` : ''}<p class="swap">Already have an account? ${other('in', 'Sign in')}</p>
       <form>${nameBox(typed.name || '')}${emailBox()}${field('password', 'Password', 'password', 'new-password', { hint: 'At least 8 characters.' })}${born()}
+      ${MORNING ? `<div class="field"><label class="check"><input type="checkbox" name="morning"${typed.morning ? ' checked' : ''}><span>Email me each morning with the day's lesson. You can stop any time.</span></label></div>` : ''}
       <div class="field"><label class="check"><input type="checkbox" name="agree" aria-describedby="e-agree"><span>I agree to the <a href="terms.html" target="_blank">Terms</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label><p class="bad" id="e-agree" role="alert"></p></div>${go}Create account</button></form>`);
     form(async d => {
       const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." }, name = d.get('name').trim();
       if (sessionStorage.getItem('daybrush-young') || new Date(+d.get('by') + 13, d.get('bm') - 1, +d.get('bd')) > new Date()) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
-      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: SITE } }));
+      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS, ...(d.get('morning') ? { morning: true } : {}) }, emailRedirectTo: SITE } }));
       if (r.user && !r.session && !r.user.identities?.length) throw new Error('User already registered'); // with email confirmation on, a taken address comes back like this instead of as an error
       typed = {}; if (r.session) { location.hash = 'sketchbook'; UI.toast(name ? `Welcome, ${name}. Your account is ready.` : 'Your account is ready.'); } else turn('sent');
     });
@@ -264,10 +285,11 @@ const Account = (() => {
 
   function start(a) {
     app = a; badge(); photos(); if (app.S.uid) mode = 'in'; if (/^\?help\b/.test(location.search)) mode = 'help';
+    const off = location.search.match(/[?&]stop=([0-9a-f-]{36})(?:&|$)/i); if (off) { mode = 'stop'; typed.stop = off[1]; history.replaceState(null, '', location.pathname + '#account'); setTimeout(stop); }
     const begin = () => load().catch(() => { if (waiting()) nudge(); else set('failed'); });
     // a link from an email has to be read right away; otherwise the first screen comes first
     if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) document.readyState === 'complete' ? setTimeout(begin, 300) : addEventListener('load', () => setTimeout(begin, 300));
-    addEventListener('hashchange', () => { if (mode === 'people' && location.hash !== '#account') mode = 'in'; badge(); }); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
+    addEventListener('hashchange', () => { if (['people', 'stop'].includes(mode) && location.hash !== '#account') mode = 'in'; badge(); }); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
-  return { start, touch, page, line, sub, all, photo, title };
+  return { start, touch, page, line, sub, all, photo, title, morning };
 })();

@@ -46,7 +46,7 @@ final class AppUITests: XCTestCase {
     }
 
     func test2LessonAndPhoto() throws {
-        app.launch(); tap("Start"); _ = find("How it happened"); sleep(2); snap("10 History")
+        app.launch(); tap("Start today's lesson"); _ = find("How it happened"); sleep(2); snap("10 History")
         tap("Make one"); tap("Make it"); _ = find("Go to step 1"); sleep(1); snap("11 Warm-up"); tap("Go to step 1")
         for n in 2...6 { _ = find("Go to step \(n)"); sleep(4); snap("12 Step \(n - 1)"); tap("Go to step \(n)") }
         tap("I'm finished"); _ = find("Hang it up"); snap("13 Finish")
