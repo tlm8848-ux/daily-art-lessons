@@ -1,6 +1,6 @@
 // What the iPhone app adds to the website: files that iOS won't clear, the camera, daily reminders, the share sheet and taps you can feel.
 // app.js, account.js and ui.js look for window.Phone and use it when it's there. build.js bundles this file into the app.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Camera } from '@capacitor/camera';
@@ -10,6 +10,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 
+const PhotoPicker = registerPlugin('PhotoPicker'); // ios/App/App/PhotoPicker.swift
 const SITE = 'https://daybrush.art/';
 const say = (what, e) => console.warn(`Daybrush ${what}:`, e?.message || e);
 const base64 = blob => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
@@ -80,15 +81,14 @@ function remind(S) {
 
 // A photo from the camera or the photo library, or nothing if the person backs out
 async function picture(from) {
-  let shot;
-  try { shot = from === 'camera' ? await Camera.takePhoto({ quality: 90, targetWidth: 1600, targetHeight: 1600, correctOrientation: true }) : (await Camera.chooseFromGallery({ quality: 90, targetWidth: 1600, targetHeight: 1600, correctOrientation: true, limit: 1 })).results[0]; }
+  let src;
+  try { src = from === 'camera' ? (await Camera.takePhoto({ quality: 90, targetWidth: 1600, targetHeight: 1600, correctOrientation: true })).webPath : (await PhotoPicker.pick()).photo; }
   catch (e) { const code = String(e?.code || '').slice(-4);
-    if (code === '0006' || code === '0020') return null;
-    if (code === '0003') throw new Error("Daybrush isn't allowed to use the camera. You can change that in the Settings app, under Daybrush.");
-    if (code === '0005') throw new Error("Daybrush isn't allowed to see your photos. You can change that in the Settings app, under Daybrush.");
+    if (code === '0006' || code === 'busy') return null;
+    if (code === '0003') throw new Error("Daybrush isn't allowed to use the camera. You can change that in the Settings app, or choose a photo instead.");
     if (code === '0007') throw new Error("This device doesn't have a camera Daybrush can use. You can choose a photo instead.");
     say('could not get a photo', e); throw new Error("That photo didn't come through. Try again."); }
-  return shot?.webPath ? (await fetch(shot.webPath)).blob() : null;
+  return src ? (await fetch(src)).blob() : null;
 }
 
 async function share({ title, text, url }, img) {

@@ -51,8 +51,10 @@ final class AppUITests: XCTestCase {
         for n in 2...6 { _ = find("Go to step \(n)"); sleep(4); snap("12 Step \(n - 1)"); tap("Go to step \(n)") }
         tap("I'm finished"); _ = find("Hang it up"); snap("13 Finish")
         tap("Take a photo")
-        let ok = springboard.buttons["Allow"]; if ok.waitForExistence(timeout: 4) { snap("14 Camera asks"); ok.tap() }
-        says("have a camera"); snap("15 No camera here") // the simulator has none
+        let no = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+        XCTAssertTrue(no.waitForExistence(timeout: 10)); snap("14 Camera asks"); no.tap()
+        let ok = app.alerts.buttons["OK"]; XCTAssertTrue(ok.waitForExistence(timeout: 10)); snap("15 Camera refused"); ok.tap()
+        says("isn't allowed to use the camera")
         tap("Choose a photo"); sleep(4); snap("16 Photo library")
         let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20)); first.tap()
@@ -60,13 +62,23 @@ final class AppUITests: XCTestCase {
         tap("Put it in my sketchbook"); says("Your first page is filled"); sleep(1); snap("18 Sketchbook")
     }
 
-    func test3StillThereAfterRestart() throws {
-        app.launch(); says("You made this one"); snap("20 Today, made"); tap("Open my sketchbook"); sleep(1)
-        let page = web.buttons.matching(NSPredicate(format: "label CONTAINS 'December' OR label CONTAINS 'January'")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 10)); page.tap(); _ = find("New photo"); snap("21 Photo kept")
+    // the simulator has no camera, so this goes as far as iOS handing over: allowed, then a plain message
+    func test3CameraAllowed() throws {
+        app.resetAuthorizationStatus(for: .camera); app.launch(); tap("Sketchbook"); sleep(1); openFirstPage(); tap("New photo")
+        let yes = springboard.buttons["Allow"]; XCTAssertTrue(yes.waitForExistence(timeout: 10)); yes.tap()
+        says("have a camera"); snap("19 No camera in the simulator")
     }
 
-    func test4OtherPages() throws {
+    func openFirstPage() {
+        let page = web.buttons.matching(NSPredicate(format: "label CONTAINS 'December' OR label CONTAINS 'January'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10)); page.tap()
+    }
+
+    func test4StillThereAfterRestart() throws {
+        app.launch(); says("You made this one"); snap("20 Today, made"); tap("Open my sketchbook"); sleep(1); openFirstPage(); _ = find("New photo"); snap("21 Photo kept")
+    }
+
+    func test5OtherPages() throws {
         app.launch(); tap("Sketchbook"); sleep(1); tap("Settings"); sleep(1); app.swipeUp(); sleep(1); snap("30 Settings")
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'subscription'")).firstMatch.exists)
         tap("Past lessons"); sleep(1); snap("31 Past lessons")
