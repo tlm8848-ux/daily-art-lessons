@@ -10,11 +10,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   walk-through:
-    # GitHub is often short of Macs and cancels jobs that wait 15 minutes, so this asks for two kinds. One finishing is enough.
+    # GitHub is often short of Macs and cancels jobs that wait 15 minutes, so this asks for four kinds. One finishing is enough.
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, xcode-27]
+        mac: [macos-26, xcode-27, macos-15, macos-26-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     defaults:
@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - if: matrix.mac == 'macos-15'
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
       - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
       - run: npm ci && node build.js && npx cap sync ios
       - name: Walk through it on a simulated iPhone
