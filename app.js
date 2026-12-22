@@ -200,7 +200,7 @@ function go() {
   if (from) places[from.h] = scrollY;
   if (w.part && cur !== n) { cur = n; photo = piece(n)?.img || null; }
   document.body.classList.toggle('lesson', !!w.part); $('#bar').hidden = $('#foot').hidden = !w.part;
-  document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : w.page === 'account' ? '' : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (w.part) {
     $('#crumbs').innerHTML = [['history', 'History'], ['make', 'Make']].map(x => `<li><a href="#${link(n, x[0])}"${x[0] === w.part ? ' aria-current="step"' : ''}>${x[1]}</a></li>`).join('');
     $('#bar .icon').href = '#' + link(n); step[w.part](lessonOf(n), n);

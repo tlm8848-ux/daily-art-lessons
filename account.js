@@ -28,8 +28,9 @@ const Account = (() => {
   }
 
   const WORDS = { saving: 'Saving to your account…', saved: 'Saved to your account.', failed: "Not saved to your account yet. Daybrush will keep trying.", out: "You're signed out, so new pages are only on this device." };
-  const set = s => { state = s; const p = $('#kept'); if (p) p.innerHTML = line(); };
+  const set = s => { state = s; const p = $('#kept'); if (p) p.innerHTML = line(); badge(); };
   const line = () => app.S.uid ? `${WORDS[state] || WORDS.saving} <a href="#account">${state === 'out' ? 'Sign in' : 'Account'}</a>` : `Your pages are kept on this device only. <a href="#account">Save them to an account</a>`;
+  const badge = () => { $('#me').textContent = user ? 'Account' : app.S.uid && state === 'out' ? 'Sign in' : app.S.uid ? 'Account' : 'Sign up'; };
   const redraw = () => { if (location.hash === '#account') page(); else app.redraw(); };
 
   const touch = (ms = 1500) => { if (!app?.S.uid) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
@@ -92,7 +93,7 @@ const Account = (() => {
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub']) delete S[k]; removed.clear(); state = ''; app.save(true);
+    for (const k of ['uid', 'prof', 'cloud', 'sub']) delete S[k]; removed.clear(); state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -142,12 +143,12 @@ const Account = (() => {
       form(async d => { await ok(db.auth.resetPasswordForEmail(d.get('email').trim(), { redirectTo: location.origin + location.pathname })); mode = 'sent'; page(); }); return swap();
     }
     if (mode === 'in' || S.uid) {
-      wrap('Sign in', `<form>${field('email', 'Email', 'email', 'username')}${field('password', 'Password', 'password', 'current-password')}<p id="err" role="alert"></p><button class="btn go">Sign in</button></form>${other('forgot', 'Forgot your password?')}${S.uid ? '' : other('new', 'Create an account')}`);
+      wrap('Sign in', `${S.uid ? '' : `<p class="swap">New here? ${other('new', 'Create an account')}</p>`}<form>${field('email', 'Email', 'email', 'username')}${field('password', 'Password', 'password', 'current-password')}<p id="err" role="alert"></p><button class="btn go">Sign in</button></form>${other('forgot', 'Forgot your password?')}`);
       form(async d => { await ok(db.auth.signInWithPassword({ email: d.get('email').trim(), password: d.get('password') })); location.hash = 'sketchbook'; }); return swap();
     }
-    wrap('Create an account', `<p class="sum">Your sketchbook gets saved to your account, so you can open it on any phone or computer. It's free.</p>
+    wrap('Create an account', `<p class="sum">Your sketchbook gets saved to your account, so you can open it on any phone or computer. It's free, and every day's lesson is open without one.</p><p class="swap">Already have an account? ${other('in', 'Sign in')}</p>
       <form>${field('email', 'Email', 'email', 'username')}${field('password', 'Password, at least 8 characters', 'password', 'new-password', 'minlength="8"')}${field('born', 'Date of birth', 'date', 'bday', `min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}"`)}<p class="small">Accounts are for people 13 and older. We check the date, but we don't keep it.</p>
-      <label class="check"><input type="checkbox" name="agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label><p id="err" role="alert"></p><button class="btn go">Create account</button></form>${other('in', 'I already have an account')}`);
+      <label class="check"><input type="checkbox" name="agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label><p id="err" role="alert"></p><button class="btn go">Create account</button></form>`);
     form(async d => {
       const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." };
       if (sessionStorage.getItem('daybrush-young') || !old13(d.get('born'))) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
@@ -157,7 +158,7 @@ const Account = (() => {
   }
 
   function start(a) {
-    app = a;
+    app = a; badge();
     if (app.S.uid || /access_token=|error_code=/.test(location.hash)) load().catch(() => set('failed'));
     addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
