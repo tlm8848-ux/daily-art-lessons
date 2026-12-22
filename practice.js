@@ -85,6 +85,9 @@ function startPractice(P, $, view) {
     // rays behind a stepped tower
     const RAYS = 18, burst = () => { blank(); let d = ''; for (let i = 0; i <= RAYS; i++) { const a = Math.PI * i / RAYS; d += `M400 640L${400 - 1100 * Math.cos(a)} ${640 - 1100 * Math.sin(a)}`; } line(d, 5); g.fillStyle = `rgb(${PAPER})`; g.fillRect(0, 640, 800, 160); line('M0 640H800M0 780L50 690L100 780L150 690L200 780L250 690L300 780L350 690L400 780L450 690L500 780L550 690L600 780L650 690L700 780L750 690L800 780');
       over('M300 640V430H500V640Z'); over('M330 430V290H470V430Z'); over('M360 290C360 170 440 170 440 290Z'); over('M392 200L400 60L408 200Z'); };
+    // a figure in a long robe, with a halo and wings, split into patches
+    const wall = () => { blank(); line('M30 30H770V770H30Z'); over('M300 320C200 330 150 460 170 640C220 600 270 520 300 440ZM500 320C600 330 650 460 630 640C580 600 530 520 500 440Z'); over(round(400, 190, 125)); over('M300 300C330 270 470 270 500 300L510 430L575 770H225L290 430Z'); over('M345 200C345 110 455 110 455 200C455 250 430 280 400 280C370 280 345 250 345 200Z');
+      line('M290 430H510M400 282V360M310 430L300 770M365 430L370 770M435 430L430 770M490 430L500 770'); over('M365 360H435V410H365Z'); };
     const pinks = Array.from({ length: 6 }, (_, k) => { const a = k * Math.PI / 3 - Math.PI / 2; return [400 + 150 * Math.cos(a), 330 + 150 * Math.sin(a), k % 2 ? '#e56a86' : 1]; });
     // each picture: how to draw it, where "Fill it for me" puts color, and what to say
     const SET = {
@@ -93,7 +96,8 @@ function startPractice(P, $, view) {
       letter: { draw: letter, fills: [[120, 120, 1], [240, 400, 2], [55, 400, 2], [315, 400, 3], [385, 400, 1], [372, 300, 4], [372, 500, 4], [660, 160, 3], [660, 640, 3]], tap: 'Flat color, right up to the line. The ink edge will tidy it.', done: 'Gold behind, blue in front, red inside. Medieval artists used the same few colors again and again.' },
       hills: { draw: hills, fills: [[300, 100, 3], [610, 180, 2], [30, 440, 5], [420, 445, 5], [750, 450, 5], [30, 610, 1], [400, 560, 1], [400, 750, 0], [186, 385, 0], [186, 600, 3], [590, 520, 2], [592, 420, 4]], tap: 'Does it feel right? That matters more than whether it looks right.', done: 'A red sky and a blue tree, and you can still tell what everything is.' },
       discs: { draw: discs, fills: RINGS.flatMap(([x, y, R], c) => R.flatMap((r, i) => [0, 1, 2, 3].map(q => { const m = (r + (R[i - 1] || 0)) / 2, a = Math.PI / 4 + q * Math.PI / 2; return [x + m * Math.cos(a), y + m * Math.sin(a), [[1, 2], [5, 4], [3, 0], [2, 1]][(i + c) % 4][q % 2]]; }))).filter(([x, y], i) => i > 15 || Math.hypot(x - 580, y - 570) > 192), tap: 'Now color the piece next to it, and watch this one change.', done: 'Look where red meets green. The edge seems to buzz, though both colors are flat.' },
-      sunburst: { draw: burst, fills: [...Array.from({ length: RAYS }, (_, i) => { const a = Math.PI * (i + .5) / RAYS, r = Math.abs(Math.cos(a)) < .3 ? 590 : 380; return [400 - r * Math.cos(a), 640 - r * Math.sin(a), i % 2 ? 2 : 1]; }), [400, 540, 3], [400, 360, 3], [400, 270, 1], [400, 150, 1], ...Array.from({ length: 9 }, (_, i) => [i * 100 - (i === 8 ? 8 : -8), 700, 0]), ...Array.from({ length: 8 }, (_, i) => [50 + i * 100, 760, 5])], tap: 'Now find its twin on the other side and fill that too.', done: 'Two colors, taking turns, and the whole sky moves.' }
+      sunburst: { draw: burst, fills: [...Array.from({ length: RAYS }, (_, i) => { const a = Math.PI * (i + .5) / RAYS, r = Math.abs(Math.cos(a)) < .3 ? 590 : 380; return [400 - r * Math.cos(a), 640 - r * Math.sin(a), i % 2 ? 2 : 1]; }), [400, 540, 3], [400, 360, 3], [400, 270, 1], [400, 150, 1], ...Array.from({ length: 9 }, (_, i) => [i * 100 - (i === 8 ? 8 : -8), 700, 0]), ...Array.from({ length: 8 }, (_, i) => [50 + i * 100, 760, 5])], tap: 'Now find its twin on the other side and fill that too.', done: 'Two colors, taking turns, and the whole sky moves.' },
+      fresco: { draw: wall, fills: [[120, 120, 4], [680, 120, 4], [90, 600, 4], [720, 600, 4], [400, 105, 3], [400, 190, 1], [330, 335, 1], [470, 335, 2], ...[275, 340, 400, 460, 525].map((x, i) => [x, 640, i % 2 ? 2 : 1]), [230, 470, 0], [575, 470, 0], [400, 385, 3]], tap: 'That patch is dry now. On to the next one.', done: 'Pale, gray, pale, gray. Those stripes are all it takes to make the robe look round.' }
     }, now = SET[P.pre] || SET.wave;
     if (now !== SET.wave) { $('#clear').textContent = 'Start again'; $('#clear').onclick = () => { keep(); now.draw(); setMode(true); }; }
     fill.onclick = () => { keep(); now.draw(); const im = g.getImageData(0, 0, 800, 800); now.fills.forEach(([x, y, c]) => bucket(x, y, C[c]?.[1] || c, im, false)); g.putImageData(im, 0, 0); setMode(true); msg(now.done); };
@@ -173,6 +177,48 @@ function startPractice(P, $, view) {
     main.onclick = () => { const f = cv.classList.toggle('far'); main.textContent = f ? 'Come closer' : 'Step back'; main.setAttribute('aria-pressed', f); msg(f ? 'The gaps are gone. This is how it looks from the floor of a church.' : 'Up close it is separate pieces again.'); };
     fill.onclick = () => { near(); group++; items.length = 0; draw(); add(400, 400, 0, 4); ring(31, 4); ring(63, 1); for (let r = 95; r < 250; r += 31) ring(r, t => Math.cos(t * 8) > (r - 150) / 110 ? (r > 180 ? 3 : 4) : 0); for (let r = 250; r < 570; r += 31) ring(r, r < 300 ? 2 : 0); draw(); msg('Every row bends around the middle. That is what makes the gold look like light coming off it.'); };
     ring(63, 0); ring(95, 0); draw();
+  }
+
+  // one lamp, a pear, a ball and a box: every dot of the picture is worked out from where the lamp is
+  if (P.mode === 'light') {
+    const N = 200, TB = 138, small = document.createElement('canvas'), q = small.getContext('2d'); small.width = small.height = N; const im = q.createImageData(N, N), d = im.data;
+    const wide = y => y < 58 || y > 152 ? 0 : y < 66 ? 5 + (y - 58) * .9 : y < 95 ? 12 + (y - 66) * .32 : y < 128 ? 21.5 + 10 * Math.sin((y - 95) / 33 * 1.57) : 31.5 * Math.sqrt(Math.max(0, 1 - ((y - 128) / 24.5) ** 2));
+    // for every point: which thing it is, how deep it sits, and which way it faces
+    const MAP = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let o = y > TB ? { c: [150, 98, 60], z: (y - TB) * 1.6 - 20, n: [0, -1, .12] } : { c: [92, 78, 66], z: -45, n: [0, 0, 1] };
+      const r = wide(y), u = (x - 118) / (r || 1); if (r && Math.abs(u) < 1) { const k = (wide(y + 1) - wide(y - 1)) / 2, z = Math.sqrt(1 - u * u), L = Math.hypot(1, k * .9); o = { c: [205, 172, 74], z: z * r, n: [u / L, -k * .9 / L, z / L], s: 1 }; }
+      const bx = (x - 58) / 19, by = (y - 137) / 19, b2 = bx * bx + by * by; if (b2 < 1) { const z = Math.sqrt(1 - b2); o = { c: [176, 62, 46], z: 14 + z * 19, n: [bx, by, z], s: 1 }; } MAP.push(o); }
+    let at = [.18, .3], soft = false, past = [];
+    const show = () => { const lx = at[0] * N, ly = at[1] * N, lz = 46, hex = parseInt(C[ci][1].slice(1), 16), tint = [hex >> 16, hex >> 8 & 255, hex & 255], amb = soft ? .3 : .05;
+      // soft round shadows on the table, stretched away from the lamp
+      const cast = [[118, 150, 30], [58, 154, 18]].map(([x, y, r]) => { const h = Math.max(.25, (y - ly) / 90), dx = (x - lx) / h * .42; return [x + dx, y + 2, r + Math.abs(dx) * .62, r * .34, ly < y - 6 ? 1 : .4]; });
+      for (let i = 0; i < MAP.length; i++) { const o = MAP[i], x = i % N, y = i / N | 0, vx = lx - x, vy = ly - y, vz = lz - o.z, D = Math.hypot(vx, vy, vz), dot = Math.max(0, (o.n[0] * vx + o.n[1] * vy + o.n[2] * vz) / D); let l = dot * 2.1 / (1 + (D / 74) ** 2);
+        if (!o.s && y > TB) for (const [cx, cy, a, b, w] of cast) l *= 1 - .88 * w * Math.exp(-((((x - cx) / a) ** 2 + ((y - cy) / b) ** 2) ** 2)); if (o.s && dot > .965) l += (dot - .965) * 16; l = l * (soft ? .75 : 1) + amb;
+        const gl = Math.max(0, 1 - Math.hypot(x - lx, y - ly) / 9); for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.min(255, o.c[k] * l * tint[k] / 255 + gl * tint[k] * 1.3); d[i * 4 + 3] = 255; }
+      q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, 800, 800); };
+    let due = false; const soon = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; show(); }); };
+    const talk = () => { const [x, y] = at; msg(y < .2 && x > .4 && x < .75 ? 'From straight above, the shadows shrink and faces would look tired. Films use this for villains.' : y > .6 ? 'From below, everything looks a bit spooky. We are used to light from the sky.' : x > .5 && x < .68 && y > .3 ? 'The light is in front of the pear now, so it looks flat. Move it to one side.' : 'From the side, light and shadow split the pear in two. That is what makes it look round.'); };
+    const go = p => { at = [Math.max(.02, Math.min(.98, p[0] / 800)), Math.max(.02, Math.min(.95, p[1] / 800))]; soon(); };
+    drag(p => { past.push(at); go(p); }, go, talk); sw.forEach((b, i) => b.addEventListener('click', soon));
+    $('#undo').onclick = () => { if (past.length) { at = past.pop(); soon(); } }; $('#clear').textContent = 'Start again'; $('#clear').onclick = () => { past.push(at); at = [.18, .3]; soon(); };
+    main.textContent = 'Room light: off'; main.onclick = () => { soft = !soft; main.textContent = `Room light: ${soft ? 'on' : 'off'}`; main.setAttribute('aria-pressed', soft); soon(); msg(soft ? 'Now you can see everything, and nothing stands out.' : 'Back in the dark, the light chooses what matters.'); };
+    fill.textContent = 'Show me one'; fill.onclick = () => { past.push(at); at = [.12, .42]; soon(); msg('Low and to the left, like the candle in the demo. Half of each shape is gone, and you still know what they are.'); };
+    show();
+  }
+
+  // leaves on light-sensitive paper: lay them down, then let the sun turn the paper blue
+  if (P.mode === 'sun') {
+    let sun = 0, raf = 0, a = null, b = null; const mix = (p, r, t) => p.map((v, i) => Math.round(v + (r[i] - v) * t));
+    const leaf = (it, c) => { const [x, y] = it.a, dx = it.b[0] - x, dy = it.b[1] - y, l = Math.hypot(dx, dy); if (l < 20) return; g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx)); g.fillStyle = g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = Math.max(3, l / 90); g.beginPath(); g.moveTo(-l * .08, 0); g.lineTo(l * .97, 0); g.stroke();
+      const one = (u, ang, len, w) => { g.save(); g.translate(u, 0); g.rotate(ang); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * .4, -w, len, 0); g.quadraticCurveTo(len * .4, w, 0, 0); g.fill(); g.restore(); };
+      if (l > 260) { const n = Math.round(l / 17); for (let i = 1; i <= n; i++) { const t = i / (n + .5), s = l * .27 * Math.sin(Math.PI * Math.min(1, .24 + t * .76)) ** .8 + 6; one(t * l, 1.12 - t * .3, s, 11); one(t * l, -1.12 + t * .3, s, 11); } }
+      else one(l * .04, 0, l * .96, l * .34); g.restore(); };
+    basics(() => { paper(`rgb(${mix([208, 210, 152], [28, 88, 152], sun)})`); const c = `rgb(${mix([88, 96, 52], [236, 244, 240], sun)})`; items.forEach(it => leaf(it, c)); });
+    const rise = to => { cancelAnimationFrame(raf); const from = sun, t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / 1400); sun = from + (to - from) * k; draw(); if (k < 1) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); main.textContent = to ? 'Take a new sheet' : 'Put it in the sun'; main.setAttribute('aria-pressed', !!to); };
+    drag(p => { if (sun) return; a = b = p; }, p => { if (!a) return; b = p; draw(); leaf({ a, b }, 'rgb(88,96,52)'); }, () => { if (sun) return msg('This one is finished. Take a new sheet to make another.'); if (a && Math.hypot(b[0] - a[0], b[1] - a[1]) > 20) items.push({ a, b }); a = null; draw(); if (items.length > 2) msg('Ready? Put it in the sun.'); });
+    main.textContent = 'Put it in the sun'; main.onclick = () => { if (sun) { cancelAnimationFrame(raf); sun = 0; items.length = 0; draw(); main.textContent = 'Put it in the sun'; main.setAttribute('aria-pressed', false); } else { rise(1); msg('Blue where the light landed, white where the leaves were in the way.'); } };
+    const clear = $('#clear').onclick; $('#clear').onclick = () => { if (sun) main.click(); else clear(); };
+    fill.textContent = 'Show me one'; fill.onclick = () => { cancelAnimationFrame(raf); sun = 0; items.length = 0; items.push({ a: [360, 760], b: [250, 60] }, { a: [400, 760], b: [680, 250] }, { a: [330, 740], b: [60, 430] }, { a: [520, 700], b: [660, 590] }, { a: [560, 740], b: [730, 710] }); draw(); rise(1); msg('Blue where the light landed, white where the leaves were in the way.'); };
+    items.push({ a: [420, 740], b: [300, 180] }); draw();
   }
 
   if (P.mode === 'mirror') {

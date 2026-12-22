@@ -16,7 +16,10 @@ const PLAN = {
   13: ['expressionism', 'The painter August Macke was born on this day in 1887. This horse is by his close friend Franz Marc. Both of them used color to show how things feel.'],
   14: ['orphism', 'Isaac Newton was born on this day in 1643. He took the colors of the rainbow and bent them into a circle. Two centuries later, painters in Paris were still going round and round with it.'],
   15: ['art-deco', 'Work on the Golden Gate Bridge started on this day in 1933. Its towers are Art Deco, the same style as this one, on the other side of the country.'],
-  16: ['byzantine-mosaic', "It's Three Kings' Day. These are the three kings, on a church wall in Italy, and they have been carrying those gifts for about 1,450 years."]
+  16: ['byzantine-mosaic', "It's Three Kings' Day. These are the three kings, on a church wall in Italy, and they have been carrying those gifts for about 1,450 years."],
+  17: ['baroque', 'On this night in 1610, Galileo pointed a telescope at Jupiter and saw small points of light in the dark beside it. Ten years earlier, in Rome, Caravaggio had been doing his own work with light and darkness.'],
+  18: ['fresco', 'Giotto died on this day in 1337. The people he painted on this wall have real weight, and painters have been learning from them ever since.'],
+  19: ['cyanotype', 'On this day in 1839, scientists in Paris heard about a way to make light draw a picture. Four years later, Anna Atkins was filling a book with pictures drawn by the sun.']
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first

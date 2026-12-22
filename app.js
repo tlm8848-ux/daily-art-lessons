@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // One lesson a day, the same for everyone, new at midnight where you are. Lesson 1 was December 21, 2026.
-const AHEAD = 16, DAY1 = [2026, 11, 21];
+const AHEAD = 19, DAY1 = [2026, 11, 21];
 const dayNow = () => { const n = new Date(); return Math.max(0, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(...DAY1)) / 864e5)); };
 const dateOf = n => new Date(DAY1[0], DAY1[1], DAY1[2] + n);
 const lessonOf = n => { const { id } = dayPlan(n); return LESSONS.find(l => l.id === id); };
@@ -30,6 +30,17 @@ const at = n => S.D[n] ||= { read: false, m: 0 };
 const lv = () => LEVELS.find(l => l.id === S.level) || LEVELS[0];
 const open = n => n === TODAY || n < TODAY && Account.sub() || !!S.own && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
+const HOME = 'https://tlm8848-ux.github.io/daily-art-lessons/';
+// sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
+async function share(b) {
+  const text = `I made today's piece on Daybrush: ${b.style}.`.replace("today's", b.day === TODAY ? "today's" : 'a'), d = { title: 'Daybrush', text, url: HOME };
+  if (navigator.share) {
+    try { if (b.img) { const f = new File([await (await fetch(b.img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ ...d, files: [f] })) d.files = [f]; } } catch {}
+    try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  if (box.open) box.close();
+  try { await navigator.clipboard.writeText(`${text} ${HOME}`); UI.toast('Copied. Paste it anywhere to share.'); } catch { UI.toast(HOME.slice(8)); }
+}
 let photo = null, stop = () => {}, cur = null;
 
 const radios = (name, list, on, legend) => `<fieldset><legend>${legend}</legend><div class="opts">${list.map(o =>
@@ -53,8 +64,9 @@ function cover(n) {
   const l = lessonOf(n), me = at(n), done = piece(n);
   view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
-  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>`}</div></section>`;
+  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share it</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}`}</div></section>`;
+  if (done) $('#share').onclick = () => share(done);
 }
 
 const square = (b, n) => { const l = b && LESSONS.find(x => x.style === b.style), name = say(n, { month: 'long', day: 'numeric' }), cap = `<span>${dateOf(n).getDate()}</span>`;
@@ -66,7 +78,7 @@ today() { cover(TODAY); },
 sketchbook() {
   const months = []; for (let n = S.from; n <= TODAY; n++) { const m = say(n, { month: 'long', year: 'numeric' }); if (months[0]?.m !== m) months.unshift({ m, days: [] }); months[0].days.push(n); }
   const total = TODAY - S.from + 1, full = months.flatMap(m => m.days).filter(piece).length, loose = S.book.filter(b => b.day === undefined);
-  view.innerHTML = `<section class="page"><h1>${Account.title()}</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p><p class="small" id="kept">${Account.line()}</p>
+  view.innerHTML = `<section class="page"><h1>${Account.title()}</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}${piece(TODAY) ? ` Tomorrow\'s opens in <span id="wait">${wait()}</span>.` : ''}</p><p class="small" id="kept">${Account.line()}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
   <p class="on"><a class="quiet" href="#past">Past lessons</a></p>
@@ -82,8 +94,7 @@ past(want) {
   const l = want >= 0 ? lessonOf(want) : null, last = S.own ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].reverse().filter(n => n !== TODAY);
   view.innerHTML = `<section class="page"><h1>Past lessons</h1>
   ${S.own ? '<p class="sum">Testing view. Every lesson is open on this device, including the ones still to come.</p><button class="btn" id="own-off">Turn off testing view</button>'
-  : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. A subscription will open the ones you missed, so you can fill those pages in.</p>
-  <p class="soon">The subscription isn't ready yet. There is nothing to buy here, and nobody is being charged.</p>`}
+  : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.</p>`}
   ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
   <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
@@ -93,8 +104,8 @@ account() { Account.page(); }};
 // one finished piece, seen large
 function show(b) {
   const paint = () => { box.innerHTML = `<div class="held">${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : ''}<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><p id="err" role="alert"></p>
-    <div class="tools"><button class="btn" id="shut">Close</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div></div>`;
-    $('#shut').onclick = () => box.close();
+    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div></div>`;
+    $('#shut').onclick = () => box.close(); $('#send').onclick = () => share(b);
     box.querySelector('input').onchange = async e => { const f = e.target.files[0], was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
     $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
   paint(); Account.photo(b).then(big => { const i = box.querySelector('.held img'); if (big && i && i.src === b.img) i.src = big; }); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
@@ -145,10 +156,10 @@ make(l, n, dir = 0) {
   nav.next = () => me.m < 7 ? to(me.m + 1) : keep(); nav.back = () => me.m ? to(me.m - 1) : location.hash = link(n, 'history');
   if (me.m === 0) {
     const p = l.practice;
-    view.innerHTML = `${rail()}<section class="bench"><div class="art"><div class="pic"><canvas id="pad" width="800" height="800" role="img" aria-label="Practice square"></canvas></div>
+    view.innerHTML = `${rail()}<section class="bench warm"><div class="lead"><p class="when">Warm-up, here on the screen</p><h1>${p.title}</h1><p>${p.body}</p></div><div class="art"><div class="pic"><canvas id="pad" width="800" height="800" role="img" aria-label="Practice square"></canvas></div>
     <div class="tools">${p.colors.map((c, i) => `<button class="sw" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${!i}"></button>`).join('')}</div>
     <div class="tools"><button class="btn" id="act" aria-pressed="false">Step back</button><button class="btn plain" id="undo">Undo</button><button class="btn plain" id="clear">Clear</button><button class="btn plain" id="fill">Fill it for me</button></div></div>
-    <div class="lead"><p class="when">Warm-up</p><h1>${p.title}</h1><p>${p.body}</p><p>${p.drills[lv().id]}</p><p id="msg" aria-live="polite">${p.start}</p>
+    <div class="lead"><p>${p.drills[lv().id]}</p><p id="msg" aria-live="polite">${p.start}</p>
     <div class="need"><h3>For your piece, you need</h3><p>${l.kit[S.mat]}</p><p class="small">Set for: ${setup()}. <button id="change">Change</button></p></div></div></section>`;
     startPractice(p, $, view); $('#change').onclick = () => ask('Done', () => step.make(l, n)); $('#next').textContent = 'Go to step 1';
   } else if (me.m < 7) {
@@ -167,7 +178,7 @@ make(l, n, dir = 0) {
       const f = t => { t0 ||= t; const want = Math.min(a.length, Math.ceil((t - t0) / dur * a.length)), end = performance.now() + 9; while (i < want && performance.now() < end) { drawMark(g, a[i], K, i, D.steps); i++; }
         if (i < a.length) raf = requestAnimationFrame(f); else shoot(k + 1); }; raf = requestAnimationFrame(f); }); };
     turnTo = k => { const s = l.steps[k - 1]; mark();
-      $('#sn').textContent = `Step ${k} of 6`; $('#st').textContent = s.t; $('#sd').textContent = s[lv().id]; $('#sk').textContent = s.kit[S.mat] || ''; $('#sk').hidden = !s.kit[S.mat];
+      $('#sn').textContent = `Step ${k} of 6, ${S.mat === 'screen' ? 'in your drawing app' : 'on your own paper'}`; $('#st').textContent = s.t; $('#sd').textContent = s[lv().id]; $('#sk').textContent = s.kit[S.mat] || ''; $('#sk').hidden = !s.kit[S.mat];
       $('#sm').textContent = `About ${s.min[LEVELS.indexOf(lv())]} minutes.${k === 1 ? ' ' + l.demoNote : ''}`; $('#next').textContent = k < 6 ? `Go to step ${k + 1}` : "I'm finished"; play(k - 1); };
     $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && paint(6); stop = () => cancelAnimationFrame(raf);
     const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; cv.parentNode.style.setProperty('--r', D.w / D.h); cv.style.aspectRatio = D.w + '/' + D.h; size(); play(me.m - 1); };
