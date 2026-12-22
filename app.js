@@ -103,10 +103,14 @@ past(want) {
 },
 account() { Account.page(); }};
 
+// how to shade, with pictures; the drawings load the first time
+function shading() { box.innerHTML = `<div class="load" style="position:relative;min-height:200px;width:100%">${UI.ring()}</div>`; box.onclose = null; box.showModal(); script('shade.js').then(() => { if (box.open) { showShading(box); box.scrollTop = 0; } }, () => { box.close(); UI.toast('That page could not load. Check your connection and try again.'); }); }
+const CAMERA = matchMedia('(pointer:coarse)').matches ? "If the camera won't open, take the picture in your camera app first, then choose it here." : '';
+
 // one finished piece, seen large
 function show(b) {
   const paint = () => { box.innerHTML = `<div class="held">${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : ''}<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><p id="err" role="alert"></p>
-    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div></div>`;
+    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div>${b.img || !CAMERA ? '' : `<p class="small">${CAMERA}</p>`}</div>`;
     $('#shut').onclick = () => box.close(); $('#send').onclick = () => share(b);
     box.querySelector('input').onchange = async e => { const f = e.target.files[0], was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
     $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
@@ -151,7 +155,9 @@ history(l, n) {
 make(l, n, dir = 0) {
   stop(); stop = () => {}; const me = at(n); me.read = true; me.m = Math.max(0, Math.min(7, me.m || 0)); save();
   const to = k => { const was = me.m; me.m = k; save(); scrollTo(0, 0); if (was > 0 && was < 7 && k > 0 && k < 7) { turnTo(k); UI.enter(Math.sign(k - was)); } else { step.make(l, n); UI.waitFor(view); UI.enter(Math.sign(k - was)); } };
-  const NAMES = k => k ? k < 7 ? `Step ${k}: ${l.steps[k - 1].t}` : 'Finish' : 'Warm-up';
+  // with just a pencil, colors become light, medium and dark: lessons can say how in their own words, and the demo turns gray
+  const lead = S.mat === 'lead', li = LEVELS.indexOf(lv()), title = s => lead && s.leadT || s.t;
+  const NAMES = k => k ? k < 7 ? `Step ${k}: ${title(l.steps[k - 1])}` : 'Finish' : 'Warm-up';
   const rail = () => `<div class="rail" role="group" aria-label="Parts of making it">${[...Array(8).keys()].map(k => `<button aria-label="${esc(NAMES(k))}"></button>`).join('')}</div>`;
   const mark = () => view.querySelectorAll('.rail button').forEach((b, k) => { b.className = k < me.m ? 'past-it' : ''; k === me.m ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.onclick = () => to(k); });
   let turnTo = () => {};
@@ -162,12 +168,12 @@ make(l, n, dir = 0) {
     <div class="tools">${p.colors.map((c, i) => `<button class="sw" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${!i}"></button>`).join('')}</div>
     <div class="tools"><button class="btn" id="act" aria-pressed="false">Step back</button><button class="btn plain" id="undo">Undo</button><button class="btn plain" id="clear">Clear</button><button class="btn plain" id="fill">Fill it for me</button></div></div>
     <div class="lead"><p>${p.drills[lv().id]}</p><p id="msg" aria-live="polite">${p.start}</p>
-    <div class="need"><h3>For your piece, you need</h3><p>${l.kit[S.mat]}</p><p class="small">Set for: ${setup()}. <button id="change">Change</button></p></div></div></section>`;
+    <div class="need"><h3>For your piece, you need</h3><p>${lead ? l.lead?.kit || 'A pencil, an eraser and a sheet of paper. Where a step names a color, shade that part light, medium or dark instead.' : l.kit[S.mat] || l.kit.any}</p><p class="small">Set for: ${setup()}. <button id="change">Change</button></p></div></div></section>`;
     startPractice(p, $, view); $('#change').onclick = () => ask('Done', () => step.make(l, n)); $('#next').textContent = 'Go to step 1';
   } else if (me.m < 7) {
-    view.innerHTML = `${rail()}<section class="bench"><div class="art"><div class="pic"><canvas id="easel" width="1200" height="930" role="img" aria-label="Step by step demonstration of the finished piece"></canvas><div class="load" id="busy">${UI.ring()}</div></div>
+    view.innerHTML = `${rail()}<section class="bench"><div class="art"><div class="pic"><canvas id="easel"${lead ? ' class="gray"' : ''} width="1200" height="930" role="img" aria-label="Step by step demonstration of the finished piece"></canvas><div class="load" id="busy">${UI.ring()}</div></div>
     <div class="tools"><button class="btn plain" id="replay">Replay this step</button><button class="btn plain" id="whole">Show finished</button></div></div>
-    <div class="lead" aria-live="polite"><p class="when" id="sn"></p><h1 id="st"></h1><p id="sd"></p><p id="sk"></p><p id="sm" class="small"></p></div></section>`;
+    <div class="lead" aria-live="polite"><p class="when" id="sn"></p><h1 id="st"></h1><p id="sd"></p><ol id="how"></ol><p id="sk"></p>${/any|lead|pencil/.test(S.mat) ? '<p><button class="quiet" id="shade">How to shade</button></p>' : ''}<p id="sm" class="small"></p></div></section>`;
     const cv = $('#easel'), g = cv.getContext('2d', { alpha: false }), shots = []; let D = null, raf = 0, K = 3, full = 0;
     const size = () => { K = Math.min(3, Math.max(1.5, cv.clientWidth * devicePixelRatio / D.w)); cv.width = Math.round(D.w * K); cv.height = Math.round(D.h * K); };
     const wipe = () => { g.fillStyle = D.base; g.fillRect(0, 0, cv.width, cv.height); };
@@ -180,16 +186,18 @@ make(l, n, dir = 0) {
       const f = t => { t0 ||= t; const want = Math.min(a.length, Math.ceil((t - t0) / dur * a.length)), end = performance.now() + 9; while (i < want && performance.now() < end) { drawMark(g, a[i], K, i, D.steps); i++; }
         if (i < a.length) raf = requestAnimationFrame(f); else shoot(k + 1); }; raf = requestAnimationFrame(f); }); };
     turnTo = k => { const s = l.steps[k - 1]; mark();
-      $('#sn').textContent = `Step ${k} of 6, ${S.mat === 'screen' ? 'in your drawing app' : 'on your own paper'}`; $('#st').textContent = s.t; $('#sd').textContent = s[lv().id]; $('#sk').textContent = s.kit[S.mat] || ''; $('#sk').hidden = !s.kit[S.mat];
+      $('#sn').textContent = `Step ${k} of 6, ${S.mat === 'screen' ? 'in your drawing app' : 'on your own paper'}`; $('#st').textContent = title(s);
+      const say = lead && s.lead?.[li] || s[lv().id], how = li ? null : lead && s.leadHow || s.how, tip = lead ? how || s.lead?.[li] || !/colou?r|paint|ink|red|blue|green|yellow|orange|pink|purple|brown|gold|white|black/i.test(say) ? '' : 'With one pencil, copy the light, medium and dark you see in the picture.' : s.kit[S.mat] || '';
+      $('#sd').textContent = say; $('#how').innerHTML = (how || []).map(t => `<li>${t}</li>`).join(''); $('#how').hidden = !how; $('#sk').textContent = tip; $('#sk').hidden = !tip;
       $('#sm').textContent = `About ${s.min[LEVELS.indexOf(lv())]} minutes.${k === 1 ? ' ' + l.demoNote : ''}`; $('#next').textContent = k < 6 ? `Go to step ${k + 1}` : "I'm finished"; play(k - 1); };
-    $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && paint(6); stop = () => cancelAnimationFrame(raf);
-    const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; cv.parentNode.style.setProperty('--r', D.w / D.h); cv.style.aspectRatio = D.w + '/' + D.h; size(); play(me.m - 1); };
+    if ($('#shade')) $('#shade').onclick = shading; $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && paint(6); stop = () => cancelAnimationFrame(raf);
+    const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; if (lead && D.lead) { const [k, cut, marks] = D.lead; D = { ...D, steps: D.steps.map((a, i) => i === k ? [...marks, ...a.slice(cut)] : a) }; } cv.parentNode.style.setProperty('--r', D.w / D.h); cv.style.aspectRatio = D.w + '/' + D.h; size(); play(me.m - 1); };
     turnTo(me.m);
     if (DEMOS[l.id]) ready(); else script(`demo-${l.id}.js`).then(ready, () => { $('#busy')?.remove(); $('#sm').textContent += ' The demo picture could not load, but the steps still work.'; });
   } else {
     view.innerHTML = `${rail()}<section class="bench"><div class="art"><label class="drop" id="drop"></label></div>
-    <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${l.checks.map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
-    const drop = $('#drop'), paint = () => { drop.innerHTML = `${photo ? `<img src="${photo}" alt="Your piece">` : '<span>Add a photo of your piece<small>You can also skip this and add one later.</small></span>'}<input type="file" id="photo-file" accept="image/*" aria-label="Add a photo of your piece">`;
+    <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${(lead && l.lead?.checks || l.checks).map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${lead && l.lead?.next?.[li] || l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
+    const drop = $('#drop'), paint = () => { drop.innerHTML = `${photo ? `<img src="${photo}" alt="Your piece">` : `<span>Add a photo of your piece<small>You can also skip this and add one later.${CAMERA ? `<br>${CAMERA}` : ''}</small></span>`}<input type="file" id="photo-file" accept="image/*" aria-label="Add a photo of your piece">`;
       $('#photo-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; drop.firstElementChild.outerHTML = UI.ring('Opening your photo'); $('#err').textContent = ''; try { photo = await readPhoto(f); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } paint(); }; };
     paint(); $('#next').textContent = 'Put it in my sketchbook';
   }
