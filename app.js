@@ -207,7 +207,7 @@ function go() {
   } else if (w.page) P[w.page](w.want); else cover(n);
   UI.waitFor(view); UI.hush(); scrollTo(0, w.d === 1 && from?.d > 1 && from.d < 20 ? places[h] || 0 : 0); from = { h, d: w.d }; UI.enter(dir);
 }
-const refresh = () => { TODAY = dayNow(); go(); Account.touch(0); };
+const refresh = () => { TODAY = dayNow(); go(); Account.touch(0); newest(); };
 $('#next').onclick = () => nav.next?.(); $('#back').onclick = () => nav.back?.();
 const UPTO = { 1: 'today', 2: 'sketchbook', 3: 'past' };
 // the last screen of a lesson saves your piece, so that takes a real tap
@@ -218,9 +218,16 @@ addEventListener('keydown', e => { const dir = { ArrowRight: 1, ArrowLeft: -1 }[
 const up = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
 document.querySelectorAll('#tabs a').forEach(a => a.addEventListener('click', e => { if (read().page === a.dataset.tab) { e.preventDefault(); up(); } UI.buzz(); }));
 $('#mark').onclick = () => read().page === 'today' ? up() : location.hash = 'today';
+// browsers can hold on to an old copy of this page, so ask for the newest one and switch to it, but never in the middle of a lesson or a form
+let looked = 0;
+const newest = async () => {
+  const v = h => h.match(/app\.js\?v=(\d+)/)?.[1], mine = v($('script[src*="app.js?v="]')?.getAttribute('src') || ''); if (!mine || Date.now() - looked < 6e4) return; looked = Date.now();
+  try { const there = v(await (await fetch(location.pathname + location.search, { cache: 'reload' })).text()), w = read();
+    if (there && +there > +mine && sessionStorage.getItem('daybrush-new') !== there && !w.part && !box.open && ![...document.querySelectorAll('.acct input')].some(i => i.value && i.type !== 'checkbox')) { sessionStorage.setItem('daybrush-new', there); location.reload(); } } catch {}
+};
 // midnight: the front wall changes by itself; a lesson you are in the middle of stays open until you leave it
 const tick = () => { const w = read(); if (dayNow() !== TODAY && !w.part) refresh(); else if ($('#wait')) $('#wait').textContent = wait(); };
-setInterval(tick, 2e4); document.addEventListener('visibilitychange', () => document.hidden || tick());
+setInterval(tick, 2e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); newest(); } }); addEventListener('load', newest);
 // testing view, opened by a private link
 const KEYSUM = 'f58521664b64d30a9ee58c48ef15ebc3f1eb8796629b0a7481969f186b89127b';
 async function unlock() {
