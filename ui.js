@@ -4,6 +4,11 @@ const UI = (() => {
   const ring = (label = 'Loading') => `<svg class="ring" viewBox="0 0 50 50" role="img" aria-label="${label}"><g><circle cx="25" cy="25" r="18.5" pathLength="100"/><circle cx="25" cy="25" r="21.2" pathLength="100"/><circle cx="25" cy="25" r="15.8" pathLength="100"/></g></svg>`;
   const icon = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
+  // outlines show only while someone is using the keyboard (see .keys in the page's styles)
+  const keys = v => document.documentElement.classList.toggle('keys', v);
+  addEventListener('keydown', e => { if (/^(Tab|Arrow|Enter$|Escape$| $)/.test(e.key) && !e.target.matches?.('input:not([type=radio],[type=checkbox],[type=range],[type=file]),textarea') || e.key === 'Tab') keys(true); }, true);
+  addEventListener('pointerdown', () => keys(false), true);
+
   // vibration: Android has an API for it; iPhones give a light tap when a switch is flipped
   let on = true, flip = null; const apple = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const buzz = (ms = 12) => { if (!on) return; if (window.Phone) return Phone.buzz(ms); try {
