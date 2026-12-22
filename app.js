@@ -112,11 +112,18 @@ const CAMERA = matchMedia('(pointer:coarse)').matches ? "If the camera won't ope
 
 // one finished piece, seen large
 function show(b) {
-  const paint = () => { box.innerHTML = `<div class="held">${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : ''}<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><p id="err" role="alert"></p>
-    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div>${b.img || !CAMERA ? '' : `<p class="small">${CAMERA}</p>`}</div>`;
-    $('#shut').onclick = () => box.close(); $('#send').onclick = () => share(b);
-    box.querySelector('input').onchange = async e => { const f = e.target.files[0], was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
-    $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
+  const day = b.day >= 0 ? say(b.day, { month: 'long', day: 'numeric' }) : b.date;
+  // three states: looking at it, asked to remove it, or a new photo waiting for a yes; nothing is lost until someone says so
+  const paint = (state, fresh) => { const src = fresh || b.img, on = (id, f) => { const e = box.querySelector(id); if (e) e.onclick = f; };
+    box.innerHTML = `<div class="held"><button class="icon" id="shut" aria-label="Close"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg></button>
+    ${src ? `<img src="${esc(src)}" alt="Your ${esc(b.style)} piece">` : ''}${state === 'remove' ? `<h2 id="box-title">Remove your ${esc(b.style)}?</h2><p>${b.img ? 'The photo goes too, and ' : ''}${day} will be empty in your sketchbook.</p><div class="tools"><button class="btn go" id="keep">Keep it</button><button class="btn plain" id="drop-yes">Remove it</button></div>`
+    : state === 'swap' ? '<h2 id="box-title">Use this photo?</h2><p>It takes the place of the one you have now.</p><div class="tools"><button class="btn go" id="keep">Keep the old one</button><button class="btn plain" id="swap-yes">Use the new one</button></div>'
+    : `<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><div class="tools"><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label></div>${b.img || !CAMERA ? '' : `<p class="small">${CAMERA}</p>`}`}
+    <p id="err" role="alert"></p>${state ? '' : '<button class="quiet small" id="drop-it">Remove this piece</button>'}</div>`;
+    const use = photo => { const was = b.img; b.img = photo; save(); if (saveFailed) { b.img = was; save(); paint(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); };
+    on('#shut', () => box.close()); on('#keep', () => paint()); on('#send', () => share(b)); on('#swap-yes', () => use(fresh)); on('#drop-it', () => { paint('remove'); $('#keep').scrollIntoView({ block: 'nearest' }); });
+    on('#drop-yes', () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); });
+    const pick = box.querySelector('input'); if (pick) pick.onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const p = await readPhoto(f); if (!pick.isConnected) return; if (b.img) { paint('swap', p); $('#keep').scrollIntoView({ block: 'nearest' }); } else use(p); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } }; };
   paint(); Account.photo(b).then(big => { const i = box.querySelector('.held img'); if (big && i && i.src === b.img) i.src = big; }); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
 }
 

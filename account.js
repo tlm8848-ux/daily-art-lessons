@@ -42,12 +42,19 @@ const Account = (() => {
     return db;
   }).catch(e => { loading = null; throw e; });
 
+  // signed in here before, and the key is still in this browser: the account just hasn't answered yet
+  const waiting = () => { try { return !user && !!app.S.uid && !!localStorage.getItem('daybrush-account'); } catch { return false; } };
+  let nudging = null, later = 0;
+  const nudge = () => nudging ||= load().then(() => db.auth.getSession()).then(({ data }) => { if (data.session && !user) changed('', data.session); }).catch(() => {})
+    .finally(() => { nudging = null; clearTimeout(later); if (waiting()) { set('failed'); if (location.hash === '#account') page(); later = setTimeout(nudge, 20000); } });
+
   function changed(what, session) {
     const S = app.S, was = user?.id; user = session?.user || null;
     if (what === 'PASSWORD_RECOVERY') { mode = 'reset'; location.hash = 'account'; }
-    if (!user) { if (S.uid) set('out'); else if (was) redraw(); return; }
+    if (!user) { if (waiting()) nudge(); else if (S.uid) { set('out'); mode = 'in'; if (location.hash === '#account') page(); } else if (was) redraw(); return; }
     if (S.uid && S.uid !== user.id) clear(); // someone else's pages were here
-    S.uid = user.id; app.save(true); if (was !== user.id) redraw(); sync();
+    S.uid = user.id; S.mail = user.email; app.save(true); try { navigator.storage?.persist?.().catch(() => {}); } catch {} // asks the browser not to clear the sign-in when space runs low
+    if (was !== user.id) redraw(); sync();
   }
 
   const WORDS = { saving: 'Saving to your account…', saved: 'Saved to your account.', failed: "Not saved to your account yet. Daybrush will keep trying.", out: "You're signed out, so new pages are only on this device." };
@@ -58,7 +65,7 @@ const Account = (() => {
 
   const touch = (ms = 1500) => { if (!app?.S.uid) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
   function sync() {
-    if (!user) return Promise.resolve();
+    if (!user) { if (waiting()) nudge(); return Promise.resolve(); }
     if (!navigator.onLine) { set('failed'); return Promise.resolve(); }
     if (running) { again = true; return running; }
     clearTimeout(timer); set('saving');
@@ -115,7 +122,7 @@ const Account = (() => {
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -133,7 +140,7 @@ const Account = (() => {
 
   const field = (name, label, type, auto, { hint = '', more = '', value = '' } = {}) => `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<span class="small" id="h-${name}">${hint}</span>` : ''}
     <span class="in"><input id="f-${name}" name="${name}" type="${type}" autocomplete="${auto}" aria-describedby="${hint ? `h-${name} ` : ''}e-${name}" value="${esc(value)}" ${more}>${type === 'password' ? `<button type="button" class="peek" aria-label="Show password">Show</button>` : ''}</span><p class="bad" id="e-${name}" role="alert"></p></div>`;
-  const emailBox = () => field('email', 'Email', 'email', 'username', { value: typed.email || '', more: 'autocapitalize="none" spellcheck="false"' });
+  const emailBox = () => field('email', 'Email', 'email', 'username', { value: typed.email || app.S.mail || '', more: 'autocapitalize="none" spellcheck="false"' });
   const nameBox = value => field('name', 'Name <span class="small">(optional)</span>', 'text', 'name', { value, more: 'maxlength="40"' });
   const born = () => { const one = (n, label, auto, len) => `<label>${label}<input name="${n}" inputmode="numeric" autocomplete="${auto}" maxlength="${len}" aria-describedby="e-born"></label>`;
     return `<fieldset class="field born"><legend>Date of birth</legend><span class="small">We use this to check your age. The date stays on your device.</span><div>${one('bm', 'Month', 'bday-month', 2)}${one('bd', 'Day', 'bday-day', 2)}${one('by', 'Year', 'bday-year', 4)}</div><p class="bad" id="e-born" role="alert"></p></fieldset>`; };
@@ -182,8 +189,9 @@ const Account = (() => {
       return form(async d => { await ok(db.rpc('ask_for_help', { p_email: d.get('email').trim(), p_topic: 'other', p_message: d.get('message') })); turn('thanks'); });
     }
     if (mode === 'thanks') { wrap('Message sent', `<p class="sum">Thank you. We'll answer by email.</p>`); mode = 'in'; return; }
+    if (waiting()) return wrap('Account', `<p class="sum">${esc(S.mail || '')}</p><p>${state === 'failed' ? "You're still signed in, but Daybrush can't reach your account right now. It will keep trying." : 'Opening your account…'}</p>`);
     if (user && mode === 'reset') {
-      wrap('Choose a new password', `<form><input type="email" autocomplete="username" value="${email}" hidden>${field('password', 'New password', 'password', 'new-password', { hint: 'At least 8 characters.' })}${go}Save password</button></form>${other('in', 'Cancel')}`);
+      wrap('Choose a new password', `<form><input type="email" autocomplete="username" value="${email}" hidden>${field('password', 'New password', 'password', 'new-password', { hint: 'At least 8 characters. Your other devices will ask you to sign in again.' })}${go}Save password</button></form>${other('in', 'Cancel')}`);
       return form(async d => { await ok(db.auth.updateUser({ password: d.get('password') })); turn('in'); UI.toast('Your new password is saved.'); });
     }
     if (user && mode === 'name') {
@@ -233,8 +241,8 @@ const Account = (() => {
   }
 
   function start(a) {
-    app = a; badge(); photos(); if (/^\?help\b/.test(location.search)) mode = 'help';
-    const begin = () => load().catch(() => set('failed'));
+    app = a; badge(); photos(); if (app.S.uid) mode = 'in'; if (/^\?help\b/.test(location.search)) mode = 'help';
+    const begin = () => load().catch(() => { if (waiting()) nudge(); else set('failed'); });
     // a link from an email has to be read right away; otherwise the first screen comes first
     if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
     addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
