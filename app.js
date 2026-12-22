@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // One lesson a day, the same for everyone, new at midnight where you are. Lesson 1 was December 21, 2026.
-const AHEAD = 30, DAY1 = [2026, 11, 21];
+const AHEAD = 35, DAY1 = [2026, 11, 21];
 const dayNow = () => { const n = new Date(); return Math.max(0, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(...DAY1)) / 864e5)); };
 const dateOf = n => new Date(DAY1[0], DAY1[1], DAY1[2] + n);
 const lessonOf = n => { const { id } = dayPlan(n); return LESSONS.find(l => l.id === id); };

@@ -372,6 +372,104 @@ function startPractice(P, $, view) {
     items.push({ p: arc(400, 360, 170, 190, 0, Math.PI * 2) }); draw();
   }
 
+  // a fashion print: brush color through one copper stencil after another
+  if (P.mode === 'stencil') {
+    const LAY = [
+      ['the sky', 'M60 60H740V430H60Z'],
+      ['the trees', 'M90 640V330C90 200 130 130 160 130C190 130 230 200 230 330V640ZM570 640V330C570 200 610 130 640 130C670 130 710 200 710 330V640Z'],
+      ['the coat', 'M352 268C300 300 262 400 236 470L300 500L330 440C330 540 350 640 344 700H464C466 640 480 540 476 440L500 500L564 470C540 400 500 300 448 268Z'],
+      ['the hat and the collar', 'M330 170C330 90 372 78 410 82C456 88 470 120 470 170C500 172 520 180 536 194C470 214 340 214 268 194C284 180 304 172 330 170ZM356 280C316 284 286 330 308 380C344 380 372 400 400 456C428 400 456 380 492 380C514 330 484 284 444 280L400 366Z'],
+      ['the face and the hands', 'M354 206C354 240 366 258 382 268V282H356L400 366L444 280H420V268C436 258 448 240 448 206ZM240 474L292 498C286 530 262 548 240 536C220 522 226 490 240 474ZM508 498L560 474C574 490 580 522 560 536C538 548 514 530 508 498Z']].map(([n, d]) => [n, new Path2D(d)]);
+    let k = 0, down = true, pts = null;
+    const brush = it => { g.save(); g.clip(LAY[it.k][1]); g.strokeStyle = C[it.c][1]; g.lineWidth = 86; g.lineCap = g.lineJoin = 'round'; g.beginPath(); it.p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); if (it.p.length < 2) g.lineTo(it.p[0][0] + .1, it.p[0][1]); g.stroke(); g.restore(); };
+    const line = (d, w = 5) => { g.strokeStyle = '#241f1d'; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(typeof d === 'string' ? new Path2D(d) : d); };
+    basics(() => { paper('#f4eedd'); LAY.forEach((_, i) => items.filter(it => it.k === i).forEach(brush)); if (pts) brush(pts);
+      LAY.slice(1).forEach(l => line(l[1])); line('M60 60H740V700H60Z', 7); line('M160 640V700M640 640V700M60 640H336M468 640H740M404 372V700M330 440L322 340M476 440L484 340M376 226C382 222 390 222 394 226M414 226C420 222 428 222 432 226M396 254C402 260 410 260 414 254M386 700V730H362M426 700V730H450', 4);
+      if (down) { g.save(); const p = new Path2D('M0 0H800V800H0Z'); p.addPath(LAY[k][1]); g.fillStyle = 'rgba(190,122,78,.9)'; g.fill(p, 'evenodd'); g.strokeStyle = '#8a4f2c'; g.lineWidth = 4; g.stroke(LAY[k][1]); g.restore(); } });
+    const label = () => { main.textContent = down ? 'Lift the stencil' : k < LAY.length - 1 || !items.length ? 'Next stencil' : 'Back to the first'; main.setAttribute('aria-pressed', !down); };
+    drag(p => { if (!down) { down = true; label(); } pts = { p: [p], c: ci, k }; draw(); }, p => { if (!pts) return; pts.p.push(p); draw(); }, () => { if (pts) { items.push(pts); if (items.length === 1) msg('You can be as messy as you like. The copper keeps the edge clean.'); } pts = null; draw(); });
+    main.onclick = () => { if (down) { down = false; msg(items.some(it => it.k === k) ? `That is ${LAY[k][0]}, with a perfect edge.` : 'Nothing there yet. Put the stencil back and brush over the hole.'); } else { k = (k + 1) % LAY.length; down = true; msg(`This one is for ${LAY[k][0]}. Pick a color.`); } label(); draw(); };
+    const undo = $('#undo').onclick; $('#undo').onclick = () => { if (items.length) { k = items.at(-1).k; down = true; label(); } undo(); };
+    $('#clear').onclick = () => { items.length = 0; k = 0; down = true; label(); draw(); };
+    fill.textContent = 'Show me one'; fill.onclick = () => { items.length = 0; const all = Array.from({ length: 22 }, (_, i) => [i % 2 ? 790 : 10, 10 + i * 37]).flatMap((q, i, a) => i ? [[a[i - 1][0], q[1]], q] : [q]); [[0, 1], [1, 2], [2, 0], [3, 4], [4, 3]].forEach(([l, c]) => items.push({ p: all, c, k: l })); k = LAY.length - 1; down = false; label(); draw(); msg('Five stencils, five flat colors. A real plate often needed many more.'); };
+    k = 2; items.push({ p: [[300, 330], [470, 360], [320, 420]], c: 0, k: 2 }); label(); draw();
+  }
+
+  // a river at dusk: a light on the shore, its reflection, sparks in the sky
+  if (P.mode === 'dusk') {
+    let night = false; const H = 430, hash = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
+    const bar = (x, y, w, h, a, c) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); g.globalAlpha = 1; };
+    const lamp = it => { const c = C[it.c][1], [x, y] = it.p; if (y > H + 14) return bar(x, y, 60, 4, .35, c); if (y < H - 130) { for (let i = 0; i < 26; i++) { const t = hash(x + i * 3.1), s = hash(y + i * 7.7); bar(x + (t - .5) * (24 + 90 * s), y + s * s * 170, 1.5 + 3 * hash(i + x), 1.5 + 3 * hash(i + x), .9 - .6 * s, c); } return; }
+      bar(x, y, 20, 20, .16, c); bar(x, y, 11, 11, .3, c); bar(x, y, 5, 5, 1, c); const d = 2 * H - y; for (let i = 0; i < 9; i++) bar(x + (hash(x + i) - .5) * 8, Math.max(H + 12, d) + i * 21, 6 - i * .35, 9, .62 - i * .06, c); };
+    basics(() => { const top = night ? '#1d2c3a' : '#6f8d9b', low = night ? '#33495a' : '#9fb3b4', deep = night ? '#15222e' : '#4b6c80', G = g.createLinearGradient(0, 0, 0, 800); G.addColorStop(0, top); G.addColorStop(H / 800, low); G.addColorStop(1, deep); g.globalAlpha = 1; g.fillStyle = G; g.fillRect(0, 0, 800, 800);
+      for (let i = 0; i < 90; i++) bar(hash(i) * 800, H + 10 + hash(i + 200) * 360, 90 + hash(i + 400) * 160, 3 + hash(i + 600) * 5, .07, i % 2 ? low : deep);
+      g.fillStyle = night ? '#1a2834' : '#587483'; g.beginPath(); g.moveTo(0, H + 8); g.lineTo(0, 366); for (const [x, y] of [[70, 366], [74, 330], [112, 330], [116, 372], [210, 380], [214, 352], [260, 352], [262, 386], [380, 392], [470, 384], [474, 340], [482, 300], [490, 340], [494, 388], [610, 394], [614, 362], [676, 362], [680, 380], [800, 372], [800, H + 8]]) g.lineTo(x, y); g.fill();
+      g.globalAlpha = .4; g.fillRect(0, H + 8, 800, 34); g.globalAlpha = 1; items.forEach(lamp);
+      g.fillStyle = night ? '#101a22' : '#3b5361'; g.beginPath(); g.moveTo(430, 676); g.quadraticCurveTo(560, 704, 700, 664); g.quadraticCurveTo(640, 716, 520, 712); g.quadraticCurveTo(460, 706, 430, 676); g.fill(); g.fillRect(640, 596, 9, 84); g.beginPath(); g.arc(644, 590, 9, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(610, 560); g.lineTo(690, 730); g.stroke(); });
+    drag(p => { items.push({ p, c: ci }); draw(); msg(p[1] > 444 ? 'That is on the water. Try the shore, where the houses are.' : p[1] < 300 ? 'Sparks from a rocket. Fireworks went up over this river on summer nights.' : items.length < 7 ? 'The water gives you the second half for free.' : 'Careful now. A few lights feel like night, and too many feel like a party.'); }, () => {}, () => {});
+    const label = () => { main.textContent = night ? 'Back to dusk' : 'Make it darker'; main.setAttribute('aria-pressed', night); }; label(); main.onclick = () => { night = !night; label(); draw(); msg(night ? 'The same lights, but now they glow.' : 'Lighter again, and the lights go quiet.'); };
+    fill.textContent = 'Show me one'; fill.onclick = () => { items.length = 0; for (const [x, y, c] of [[90, 400, 1], [150, 412, 0], [236, 404, 2], [330, 414, 1], [520, 410, 0], [560, 416, 1], [645, 402, 0], [740, 410, 2], [300, 90, 1]]) items.push({ p: [x, y], c }); draw(); msg('Eight small lights and one rocket. Everything else is almost the same color.'); };
+    items.push({ p: [236, 404], c: 0 }); draw();
+  }
+
+  // a lemon with fewer and fewer tones, until it is almost a playing card
+  if (P.mode === 'tones') {
+    const STEPS = [40, 6, 4, 3, 2]; let s = 0, lx = -.55, ly = -.6; const N = 400, im = g.createImageData(N, N), off = document.createElement('canvas'); off.width = off.height = N; const q = off.getContext('2d');
+    const shape = (x, y) => { const u = (x - 200) / 122, v = (y - 186) / 84, c = Math.cos(.22), n = Math.sin(.22), a = u * c + v * n, b = -u * n + v * c, tip = Math.abs(a) > .8 ? 1 + (Math.abs(a) - .8) * -.9 : 1, r = a * a / (a > 0 ? 1.32 : 1.1) + b * b / (tip * tip); return r < 1 ? [u, v, Math.sqrt(1 - r)] : null; };
+    const lerp = (a, b, t) => a + (b - a) * t, ramp = (R, t) => { const i = Math.min(R.length - 2, Math.floor(t * (R.length - 1))), k = t * (R.length - 1) - i; return [0, 1, 2].map(j => lerp(R[i][j], R[i + 1][j], k)); };
+    const LEM = [[92, 66, 22], [168, 122, 24], [226, 180, 42], [246, 212, 82], [253, 240, 176]], TIN = [[44, 48, 50], [96, 100, 100], [160, 162, 156], [214, 214, 206]];
+    const show = () => { const n = STEPS[s], d = im.data, L = Math.hypot(lx, ly, .75), step = t => { t = Math.max(0, Math.min(.999, t)); return n > 20 ? t : n === 2 ? (t < .3 ? .22 : .68) : (Math.floor(t * n) + .5) / n; };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (y * N + x) * 4, h = shape(x, y); let c;
+        if (h) c = ramp(LEM, step(.16 + .9 * Math.max(0, (h[0] * lx + h[1] * ly + h[2] * .75) / L)));
+        else { const e = ((x - 200) / 178) ** 2 + ((y - 252) / 70) ** 2; if (e < 1) { const sh = ((x - 200 + lx * 58) / 128) ** 2 + ((y - 262 + ly * 14) / 42) ** 2, rim = e > .84 ? .16 : 0; c = ramp(TIN, step(Math.min(.95, .62 + rim - .24 * (x - 200) / 178 * lx - (sh < 1.35 ? .5 * Math.min(1, 1.35 - sh) : 0)))); } else c = n > 20 ? [lerp(58, 30, y / N), lerp(54, 28, y / N), lerp(50, 27, y / N)] : [46, 43, 40]; }
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+      q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, 800, 800); };
+    const aim = p => { lx = (p[0] - 400) / 400; ly = Math.min(-.05, (p[1] - 400) / 400); show(); }, SAY = ['Every tone there is. Smooth, and a little boring.', 'Six tones. You can start to see the edges between them.', 'Four tones. It still looks round.', 'Three tones: dark, middle, light. This is close to how Manet did it.', 'Two tones. Nearly flat, and still a lemon.'];
+    drag(aim, aim, p => { if (p) msg(s ? 'The light moved, and the shapes of the tones moved with it.' : 'You moved the light. Now take some tones out.'); });
+    main.textContent = 'Fewer tones'; fill.textContent = 'More tones'; main.onclick = () => { s = Math.min(4, s + 1); show(); msg(SAY[s]); }; fill.onclick = () => { s = Math.max(0, s - 1); show(); msg(SAY[s]); };
+    $('#undo').hidden = true; $('#clear').textContent = 'Start again'; $('#clear').onclick = () => { s = 0; lx = -.55; ly = -.6; show(); }; show();
+  }
+
+  // a pair of scales: file the brass bird or add lead until it matches the gold dust
+  if (P.mode === 'balance') {
+    let gold, bird, lead, filed, tilt = 0, raf, past; const f = (d, c, w = 5, k = '#3a2a16') => { const p = new Path2D(d); if (c) { g.fillStyle = c; g.fill(p); } if (w) { g.strokeStyle = k; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } };
+    const off = () => bird - gold, goal = () => Math.max(-1, Math.min(1, off() / 9));
+    const pan = (x, y, what) => { g.save(); g.translate(x, y); f('M0 0L-105 230M0 0L105 230', null, 3); what(); f('M-120 230C-90 276 90 276 120 230Z', '#b8863a'); g.restore(); };
+    const show = () => { paper('#f3ead8'); g.fillStyle = '#e2d3b6'; g.fillRect(0, 690, 800, 110); const a = tilt * .26, c = Math.cos(a), n = Math.sin(a); f('M400 130V690M330 690H470', null, 14, '#7a5526');
+      const L = [400 - 250 * c, 190 - 250 * n], R = [400 + 250 * c, 190 + 250 * n];
+      pan(L[0], L[1], () => { g.fillStyle = '#e8b730'; for (let i = 0; i < 90; i++) { const u = Math.sin(i * 12.9) * .5 + .5, v = Math.sin(i * 78.2) * .5 + .5, w = (u - .5) * 2; g.beginPath(); g.arc(w * 70, 228 - v * (1 - Math.abs(w)) * gold * 1.9, 4 + 3 * u, 0, 7); g.fill(); } });
+      pan(R[0], R[1], () => { g.save(); g.translate(0, 230); g.scale(1.15, 1.15); f('M-8 0V-26M22 0V-26M-26 0H44', null, 9, '#7a5526'); f('M-62 -78C-84 -92 -96 -84 -100 -68C-80 -66 -70 -54 -58 -40C-30 -8 40 -12 58 -52C70 -84 58 -120 40 -136C24 -150 2 -146 -4 -130L-34 -122L-2 -112C16 -108 26 -92 16 -80C-6 -66 -40 -64 -62 -78Z', '#c99a45'); f('M-34 -46C-14 -34 16 -34 36 -50M-26 -34C-8 -26 12 -26 28 -36', null, 4, '#7a5526'); g.fillStyle = '#3a2a16'; g.beginPath(); g.arc(18, -128, 5, 0, 7); g.fill(); for (let i = 0; i < filed; i++) f(`M${40 - i % 6 * 9} ${-24 - (i / 6 | 0) * 9}l7 -9`, null, 3, '#f6dc97'); for (let i = 0; i < lead; i++) { g.fillStyle = '#7d8488'; g.beginPath(); g.arc(-20 + i * 11, -60 + i % 2 * 7, 8, 0, 7); g.fill(); g.strokeStyle = '#4d5356'; g.lineWidth = 2; g.stroke(); } g.restore(); });
+      g.save(); g.translate(400, 190); g.rotate(a); f('M-250 0C-120 -26 120 -26 250 0C120 12 -120 12 -250 0Z', '#b8863a'); f('M0 -10L0 -78', null, 8, '#7a5526'); g.restore(); g.fillStyle = '#7a5526'; g.beginPath(); g.arc(400, 186, 14, 0, 7); g.fill(); };
+    const settle = () => { cancelAnimationFrame(raf); const from = tilt, to = goal(), t0 = performance.now(), go = t => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.exp(-5 * k) * Math.cos(9 * k); tilt = k < 1 ? from + (to - from) * e : to; show(); if (k < 1) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); };
+    const say = () => { const d = off(); msg(!d ? 'Level. Now you can buy something with that gold.' : Math.abs(d) < 3 ? d > 0 ? 'Almost. The bird is still a little too heavy.' : 'Almost. The bird is a little too light.' : d > 0 ? 'The bird is too heavy. File some brass off.' : 'The bird is too light. Add some lead.'); };
+    const change = d => { past.push([bird, lead, filed]); if (past.length > 60) past.shift(); if (d < 0) { bird--; filed = Math.min(18, filed + 1); } else { bird += 2; lead = Math.min(6, lead + 1); } settle(); say(); };
+    const fresh = () => { gold = 22 + Math.floor(Math.random() * 12); bird = gold + (Math.random() < .6 ? 5 + Math.floor(Math.random() * 3) : -7 + Math.floor(Math.random() * 3)); lead = filed = 0; past = []; settle(); };
+    drag(p => { if (p[0] > 480 && p[1] > 200) change(-1); else msg('Rub the bird to file it, or use the buttons.'); }, () => {}, () => {});
+    main.textContent = 'File a little off'; main.onclick = () => change(-1); fill.textContent = 'Add lead'; fill.onclick = () => change(1);
+    $('#undo').onclick = () => { const u = past.pop(); if (u) { [bird, lead, filed] = u; settle(); } }; $('#clear').textContent = 'New weight'; $('#clear').onclick = () => { fresh(); say(); };
+    gold = 28; bird = 34; lead = filed = 0; past = []; tilt = goal(); show();
+  }
+
+  // a patch of night sky: join the stars, then draw what they look like
+  if (P.mode === 'stars') {
+    let sky = [], free = false, pts = null, from = null, at = null; const INK = '#f3ead2';
+    const fresh = () => { sky = []; for (let i = 0; i < 900 && sky.length < 34; i++) { const x = rnd(50, 750), y = rnd(50, 750); if (sky.every(s => Math.hypot(s[0] - x, s[1] - y) > 88)) sky.push([x, y, sky.length % 5 ? rnd(5, 8) : rnd(11, 14)]); } };
+    const star = ([x, y, r]) => { g.fillStyle = r > 10 ? '#f7d98a' : INK; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, k = i % 2 ? r * .45 : r * 1.35; g.lineTo(x + k * Math.sin(a), y - k * Math.cos(a)); } g.fill(); };
+    const near = p => sky.reduce((b, s) => Math.hypot(s[0] - p[0], s[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? s : b);
+    const line = (p, w) => { g.strokeStyle = INK; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); };
+    basics(() => { paper('#1b2a44'); items.filter(it => it.s).forEach(it => { g.globalAlpha = .55; line(it.s, 3); g.globalAlpha = 1; }); items.filter(it => it.p).forEach(it => line(it.p, 6)); if (pts) line(pts, 6); if (from && at) { g.globalAlpha = .55; line([from, at], 3); g.globalAlpha = 1; } sky.forEach(star); });
+    const join = (a, b) => { if (a !== b && !items.some(it => it.s && it.s.includes(a) && it.s.includes(b))) items.push({ s: [a, b] }); };
+    const label = () => { main.textContent = free ? 'Tool: Draw' : 'Tool: Join stars'; main.setAttribute('aria-pressed', free); }; label(); main.onclick = () => { free = !free; label(); msg(free ? 'Now draw the creature around your lines.' : 'Drag from one star to the next.'); };
+    drag(p => { if (free) pts = [p]; else { from = near(p); at = p; } }, p => { if (free) { pts?.push(p); draw(); return; } if (!from) return; at = p; const s = near(p); if (s !== from && Math.hypot(s[0] - p[0], s[1] - p[1]) < 34) { join(from, s); from = s; } draw(); },
+      () => { if (free) { if (pts?.length > 1) items.push({ p: pts }); } else if (from) { const n = items.filter(it => it.s).length; msg(n < 3 ? 'Keep going from star to star.' : n < 8 ? 'Do you see something yet? Change the tool and draw it.' : 'That is a lot of lines. The old constellations often have only a few.'); } pts = from = at = null; draw(); });
+    $('#clear').textContent = 'New sky'; $('#clear').onclick = () => { items.length = 0; fresh(); draw(); };
+    fill.textContent = 'Show me one'; fill.onclick = () => { items.length = 0; const D = [[96, 330, 12], [196, 306, 12], [270, 326, 12], [362, 352, 9], [386, 440, 12], [520, 446, 12], [534, 338, 13]], B = [[640, 300, 7], [716, 330, 7], [650, 396, 6], [560, 560, 7], [600, 650, 7], [400, 580, 7], [370, 660, 7]]; sky = [...D, ...B, [90, 100, 6], [330, 120, 7], [620, 110, 6], [180, 560, 6], [120, 700, 7], [720, 520, 6], [480, 200, 5]];
+      const L = (...i) => i.slice(1).forEach((k, j) => join(sky[i[j]], sky[k])); L(0, 1, 2, 3, 4, 5, 6, 3); L(6, 7, 8, 9, 5); L(5, 10, 11); L(4, 12, 13);
+      for (const d of [[[84, 322], [150, 286], [230, 288], [330, 316], [420, 292], [520, 288], [580, 262], [596, 226], [628, 250], [690, 268], [762, 320], [752, 350], [690, 366], [676, 420], [640, 470], [624, 560], [650, 662], [640, 690], [572, 690], [548, 580], [520, 512], [446, 520], [430, 590], [424, 690], [350, 700], [330, 680], [350, 590], [326, 500], [318, 400], [250, 366], [150, 352], [84, 340], [84, 322]]]) items.push({ p: cr(d) }); draw(); msg('The Great Bear, with seven bright stars most people know as the Big Dipper. The handle is the tail.'); };
+    const cr = p => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let k = 0; k < 6; k++) { const t = k / 6; o.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))); } } o.push(p.at(-1)); return o; };
+    fresh(); { const a = near([300, 300]), b = near([440, 380]); join(a, b); } draw();
+  }
+
   // an Egyptian figure: turn each part of the body to the side it is easiest to recognize from
   if (P.mode === 'turn') {
     const K = '#3a2318', SK = '#a8502f', LN = '#f4ecd8', NAMES = ['Head', 'Eye', 'Shoulders', 'Legs'], GOOD = [1, 0, 0, 1]; let v = [0, 0, 0, 0], past = []; // 0 is from the front, 1 from the side

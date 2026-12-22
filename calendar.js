@@ -31,6 +31,11 @@ const PLAN = {
   28: ['story-quilts', "It is Martin Luther King Jr. Day. Harriet Powers was a Georgian too. She was born enslaved there in 1837, and she told the biggest stories she knew in cloth."],
   29: ['still-life', 'Paul Cézanne was born on this day in 1839. He spent much of his life looking at apples, and painters after him never saw a table the same way.'],
   30: ['calaveras', 'José Guadalupe Posada died on this day in 1913. He would probably have drawn himself like this.'],
+  31: ['stencil-fashion', 'Christian Dior was born on this day in 1905. Years before he ran a fashion house he sold drawings of clothes. This page came out when he was nine.'],
+  32: ['nocturne', 'The moon is full tonight. Whistler spent nights in a small boat on the Thames, looking hard, and painted the river later from memory.'],
+  33: ['manet', 'Édouard Manet was born on this day in 1832. This boy was turned down for the big Paris show in 1866. He is in a museum in the same city now.'],
+  34: ['gold-weights', 'On this day in 1848, James Marshall saw something shiny at a sawmill in California, and the gold rush was on. In West Africa, people had been weighing gold with little brass birds like this one for centuries.'],
+  35: ['star-map', 'On this day in 2004, a small rover called Opportunity bounced down onto Mars inside a ball of airbags. People were mapping the sky long before they could send anything into it.'],
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
