@@ -1,7 +1,7 @@
 LESSONS.push({
   id: 'pop-art', style: 'Pop art', skill: 'Repeating an icon', img: 'pop.jpg', pos: '35% 50%',
   alt: 'Six drink cans in a grid, each in different loud colors with dots behind',
-  by: "Picture made for this lesson. The famous Pop paintings are still in copyright, so you will find links to them in the next step.",
+  by: "Picture made for this lesson. The famous Pop paintings are still in copyright, so we link to them at the end of the history.",
   pitch: "Open a kitchen cupboard and pick the most boring thing in it. You're going to draw it four times, in colors nobody asked for.",
   story: { title: 'Is a soup can art?', body: [
       'In July 1962 a gallery in Los Angeles showed 32 paintings by Andy Warhol. Each was a can of Campbell\'s soup, one for every flavor. Some visitors laughed.',

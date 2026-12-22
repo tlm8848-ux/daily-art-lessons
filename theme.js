@@ -10,6 +10,7 @@ const THEME = {
   'islamic-geometric-design': { c: '#0d5872', t: '#fff8e6', a: '#efb83c', b: '#1c1403', f: 'Reem Kufi', w: 600 },
   'cubism': { c: '#5f4d38', t: '#fbf3e3', a: '#e0b872', b: '#1b1207', f: 'Stardos Stencil', w: 700 },
   'art-nouveau': { c: '#4c5f36', t: '#fff6dd', a: '#eab35a', b: '#1f1403', f: 'Federo', w: 400, k: 1.08 },
+  'tiffany-lamp': { c: '#2b3a55', t: '#fff6e0', a: '#e9a93a', b: '#1f1403', f: 'Limelight', w: 400 },
   'pixel-art': { c: '#37206b', t: '#ffffff', a: '#ff6a97', b: '#22051a', f: 'Pixelify Sans', w: 600 }
 };
 const DAY = { c: '#12383f', t: '#ffffff', a: '#ff6540', b: '#1f1009' };
@@ -18,5 +19,5 @@ const DAY = { c: '#12383f', t: '#ffffff', a: '#ff6540', b: '#1f1009' };
   THEME.load = id => { const h = THEME[id]; if (!h || got.has(id)) return; got.add(id); const name = LESSONS.find(l => l.id === id).style, s = document.createElement('link'); s.rel = 'stylesheet';
     s.href = `https://fonts.googleapis.com/css2?family=${h.f.replace(/ /g, '+')}:${h.i ? 'ital,' : ''}wght@${h.i ? '1,' : ''}${h.w}&text=${encodeURIComponent([...new Set(name + (h.own || ''))].join(''))}&display=swap`; document.head.append(s); };
   THEME.vars = id => { const h = THEME[id] || DAY; return `--c:${h.c};--t:${h.t};--a:${h.a};--b:${h.b}`; };
-  THEME.title = (l, tag) => { const h = THEME[l.id]; THEME.load(l.id); const long = Math.max(...l.style.split(/[ -]/).map(w => w.length)); return `<${tag} class="face" style="font-family:'${h.f}',Rethink Sans,sans-serif;font-weight:${h.w};${h.i ? 'font-style:italic;' : ''}--n:${long};--k:${h.k || 1}">${l.style}</${tag}>`; };
+  THEME.title = (l, tag) => { const h = THEME[l.id]; THEME.load(l.id); const long = Math.max(...l.style.split(/[ -]/).map(w => w.length)); return `<${tag} class="face" style="font-family:'${h.f}',Rethink Sans,sans-serif;font-weight:${h.w};${h.i ? 'font-style:italic;' : ''}--n:${long};--k:${(h.k || 1) * (l.style.length > 14 ? .74 : 1)}">${l.style}</${tag}>`; };
 }

@@ -53,7 +53,7 @@ function startPractice(P, $, view) {
       g.putImageData(im, 0, 0); return k; };
     const setMode = f => { filling = f; main.textContent = f ? 'Tool: Fill' : 'Tool: Line'; main.setAttribute('aria-pressed', f); };
     main.onclick = () => setMode(!filling);
-    drag(p => { keep(); if (filling) { if (p[0] < 0 || p[1] < 0 || p[0] > 799 || p[1] > 799) return; const k = bucket(p[0], p[1], C[ci][1]); if (k > 420000) msg('The color ran everywhere. Undo, then close the gap in your line.'); else if (k) msg('One flat color, no shading. That is the whole trick.'); return; } last = p; w = 5; },
+    drag(p => { keep(); if (filling) { if (p[0] < 0 || p[1] < 0 || p[0] > 799 || p[1] > 799) return; const k = bucket(p[0], p[1], C[ci][1]); if (k > 420000) msg('The color ran everywhere. Undo, then close the gap in your line.'); else if (k) msg(P.pre === 'lamp' ? "That's one pane. Make the one beside it a little different." : 'One flat color, no shading. That is the whole trick.'); return; } last = p; w = 5; },
       p => { if (filling || !last) return; const d = Math.hypot(p[0] - last[0], p[1] - last[1]); w += (Math.max(4, 11 - d * .16) - w) * .25; g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = C[ci][1]; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; });
     $('#undo').onclick = () => { const u = undo.pop(); if (u) g.putImageData(u, 0, 0); };
     $('#clear').onclick = () => { keep(); blank(); setMode(false); };
@@ -62,7 +62,19 @@ function startPractice(P, $, view) {
       g.stroke(new Path2D('M130 800C190 560 240 400 390 360')); g.stroke(new Path2D('M0 700C40 640 90 610 166 690')); g.stroke(new Path2D('M560 640C540 700 520 740 530 800'));
       g.stroke(new Path2D('M520 500L590 420L612 420L690 500Z')); };
     fill.onclick = () => { keep(); wave(); bucket(700, 80, C[3][1]); bucket(300, 200, C[2][1]); bucket(270, 700, C[1][1]); bucket(60, 760, C[1][1]); bucket(660, 760, C[2][1]); setMode(true); msg('Three flat colors and some bare paper. Change any area by tapping it.'); };
-    wave(); setMode(true);
+    // a leaded glass panel: one flower, two leaves, and a grid of background pieces
+    const panel = () => { blank(); g.strokeStyle = C[0][1]; g.lineWidth = 12; g.lineJoin = g.lineCap = 'round'; const line = d => g.stroke(new Path2D(d));
+      line('M20 20H780V780H20Z'); g.beginPath(); g.arc(400, 330, 58, 0, 7); g.stroke();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - Math.PI / 2, q = (r, t) => `${400 + r * Math.cos(a + t)} ${330 + r * Math.sin(a + t)}`; line(`M${q(58, -.5)}C${q(150, -.62)} ${q(235, -.3)} ${q(235, 0)}C${q(235, .3)} ${q(150, .62)} ${q(58, .5)}`); }
+      line('M400 565C400 640 396 700 392 780'); line('M398 640C330 560 230 540 130 560C180 660 290 700 396 690'); line('M130 560C230 590 320 630 397 660');
+      line('M398 640C470 560 570 540 670 560C620 660 510 700 396 690'); line('M670 560C570 590 480 630 397 660');
+      line('M400 95V20M196 212L20 120M604 212L780 120M196 448L20 480M604 448L780 480M130 560L20 640M670 560L780 640'); };
+    const pre = P.pre === 'lamp' ? panel : wave;
+    if (P.pre === 'lamp') { $('#clear').onclick = () => { keep(); panel(); setMode(true); }; $('#clear').textContent = 'Start again'; fill.onclick = () => { keep(); panel();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - Math.PI / 2; bucket(400 + 150 * Math.cos(a), 330 + 150 * Math.sin(a), k % 2 ? '#e56a86' : C[1][1]); }
+      bucket(400, 330, C[2][1]); [[250, 575], [230, 620], [550, 575], [570, 620]].forEach((q, i) => bucket(...q, i % 2 ? '#79b65e' : C[3][1]));
+      [[200, 80], [600, 80], [60, 300], [740, 300], [60, 560], [740, 560], [200, 750], [600, 750]].forEach((q, i) => bucket(...q, ['#a5d3de', '#bfe0e2', '#84bfd2', '#cfe6da'][(i * 3) % 4])); setMode(true); msg('Look at the petals: two pinks, side by side, look more like glass than one would.'); }; }
+    pre(); setMode(true); if (P.pre === 'lamp') sw[1].click();
   }
 
   if (P.mode === 'slice') {
