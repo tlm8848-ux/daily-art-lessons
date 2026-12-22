@@ -2,7 +2,7 @@
 
 Learn one art style a day: where it came from, then how to make it yourself. For all skill levels.
 
-Open the app: https://tlm8848-ux.github.io/daily-art-lessons/
+Open the app: https://daybrush.art/
 
 It is a plain web page with no build step. Open `index.html` through any web server.
 
