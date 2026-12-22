@@ -32,16 +32,19 @@ const every = () => !!S.own || Account.all();
 const open = n => n === TODAY || n < TODAY && Account.sub() || every() && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
 const HOME = 'https://daybrush.art/';
-// sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
-async function share(b) {
-  const text = `I made today's piece on Daybrush: ${b.style}.`.replace("today's", b.day === TODAY ? "today's" : 'a'), d = { title: 'Daybrush', text, url: HOME };
+// opens the device's share menu with a message and the link; where a browser has no such menu, copies both instead
+async function send(text, img) {
   if (navigator.share) {
-    try { if (b.img) { const f = new File([await (await fetch(b.img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ ...d, files: [f] })) d.files = [f]; } } catch {}
+    let d = { title: 'Daybrush', text, url: HOME };
+    // some apps drop a separate link when a photo comes along, so then the link goes inside the message
+    try { if (img) { const files = [new File([await (await fetch(img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' })], withPhoto = { text: `${text} ${HOME}`, files }; if (navigator.canShare?.(withPhoto)) d = withPhoto; } } catch {}
     try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   if (box.open) box.close();
-  try { await navigator.clipboard.writeText(`${text} ${HOME}`); UI.toast('Copied. Paste it anywhere to share.'); } catch { UI.toast(HOME.slice(8)); }
+  try { await navigator.clipboard.writeText(`${text} ${HOME}`); UI.toast('Message and link copied. Paste them anywhere to share.'); } catch { UI.toast(HOME.slice(8)); }
 }
+const share = b => send(`I made ${b.day === TODAY ? "today's" : 'a'} piece on Daybrush: ${b.style}. It's one art lesson a day, and all you need is a pencil.`, b.img);
+const invite = n => send(`Learn a new art style every day with Daybrush. ${n === TODAY ? "Today's lesson" : 'This one'}: ${lessonOf(n).style}. All you need is a pencil.`);
 let photo = null, stop = () => {}, cur = null;
 
 const radios = (name, list, on, legend) => `<fieldset><legend>${legend}</legend><div class="opts">${list.map(o =>
@@ -66,9 +69,9 @@ function cover(n) {
   const l = lessonOf(n), me = at(n), done = piece(n);
   view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
-  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share it</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}`}</div></section>${LEGAL}`;
-  if (done) $('#share').onclick = () => share(done);
+  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share my piece</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}<button class="quiet" id="share">Share this lesson</button>`}</div></section>${LEGAL}`;
+  $('#share').onclick = () => done ? share(done) : invite(n);
 }
 
 const square = (b, n) => { const l = b && LESSONS.find(x => x.style === b.style), name = say(n, { month: 'long', day: 'numeric' }), cap = `<span>${dateOf(n).getDate()}</span>`;
