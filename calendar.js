@@ -25,7 +25,12 @@ const PLAN = {
   22: ['watercolor', 'John Singer Sargent was born on this day in 1856. Portraits made him rich. This is what he painted when he could do as he liked.'],
   23: ['korean-folk-painting', 'It is Korean American Day. On January 13, 1903, about a hundred people from Korea landed in Honolulu to start new lives. The magpie in this picture stands for good news.'],
   24: ['indian-court-painting', 'Today is Makar Sankranti, and the sky over Jaipur is full of kites. This lady, painted in the same part of India, has a toy on a string of her own.'],
-  25: ['egyptian-tomb-painting', 'Egypt opened the High Dam at Aswan on this day in 1971. Whole temples had been moved out of the way of the water. This garden, from a tomb farther down the Nile, has a story about moving too.']
+  25: ['egyptian-tomb-painting', 'Egypt opened the High Dam at Aswan on this day in 1971. Whole temples had been moved out of the way of the water. This garden, from a tomb farther down the Nile, has a story about moving too.'],
+  26: ['wax-portraits', 'On this day in 27 BC, the Roman Senate gave its first emperor a new name, Augustus. He had already taken Egypt, and before long painters there were making these.'],
+  27: ['bosch-monsters', "It is Saint Anthony's Day. Demons came after him, the story says, and painters got to decide what demons look like."],
+  28: ['story-quilts', "It is Martin Luther King Jr. Day. Harriet Powers was a Georgian too. She was born enslaved there in 1837, and she told the biggest stories she knew in cloth."],
+  29: ['still-life', 'Paul Cézanne was born on this day in 1839. He spent much of his life looking at apples, and painters after him never saw a table the same way.'],
+  30: ['calaveras', 'José Guadalupe Posada died on this day in 1913. He would probably have drawn himself like this.'],
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
