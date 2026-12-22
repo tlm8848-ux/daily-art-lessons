@@ -23,8 +23,9 @@ jobs:
       - run: npm ci && node build.js && npx cap sync ios
       - name: Build for the App Store (unsigned)
         run: |
+          set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
+            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build | tail -40
           app=build/device/Build/Products/Release-iphoneos/App.app
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
   walk-through:
