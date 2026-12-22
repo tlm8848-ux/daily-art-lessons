@@ -36,6 +36,12 @@ const PLAN = {
   33: ['manet', 'Édouard Manet was born on this day in 1832. This boy was turned down for the big Paris show in 1866. He is in a museum in the same city now.'],
   34: ['gold-weights', 'On this day in 1848, James Marshall saw something shiny at a sawmill in California, and the gold rush was on. In West Africa, people had been weighing gold with little brass birds like this one for centuries.'],
   35: ['star-map', 'On this day in 2004, a small rover called Opportunity bounced down onto Mars inside a ball of airbags. People were mapping the sky long before they could send anything into it.'],
+  36: ['painted-cotton', 'India became a republic on this day in 1950, with a constitution written by hand and decorated by artists. Indian painters had been famous all over the world long before that, for cloth like this.'],
+  37: ['iznik-tiles', 'Mozart was born on this day in 1756. One of his best-known tunes is the Turkish March, from a time when Vienna was crazy about anything Turkish. This is the real thing, and it is older.'],
+  38: ['silhouettes', 'Pride and Prejudice came out on this day in 1813, when a portrait often meant a profile cut from black paper.'],
+  39: ['rinpa-irises', 'It is the end of January, and hardly anything is in bloom around New York. So here are some irises that have been in bloom for 300 years.'],
+  40: ['benin-plaques', 'In these weeks in 1897, Britain was getting ready to attack Benin City. The soldiers took more than a thousand plaques like this one out of the palace.'],
+  41: ['friedrich-moon', 'Franz Schubert was born on this day in 1797. He wrote songs about walking alone at night, and a German painter was making pictures of the same thing.'],
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
