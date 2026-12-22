@@ -1,4 +1,6 @@
 {
+// Phone is only there in the iPhone app (iphone/phone.js): it brings files, the camera, reminders and the share sheet
+const Phone = window.Phone;
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -15,10 +17,10 @@ const wait = () => { const n = new Date(), m = Math.ceil((new Date(n.getFullYear
 // saved in this browser: D holds progress for each day, book holds finished pieces, from is the first day this person opened the app
 const KEY = 'easel-v1';
 let S = { level: 'new', mat: 'any', D: {}, book: [], buzz: true, asked: false, from: null };
-try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+try { S = { ...S, ...(Phone ? Phone.saved : JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch {}
 let saveFailed = false;
 // photos already in someone's account are shown from there, so they take no room here; save(true) means the account doesn't need telling
-const save = quiet => { try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => k === 'img' && v && !v.startsWith('data:') ? null : v)); saveFailed = false; } catch { saveFailed = true; } if (!quiet) Account.touch(); };
+const save = quiet => { if (Phone) Phone.keep(S); else try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => k === 'img' && v && !v.startsWith('data:') ? null : v)); saveFailed = false; } catch { saveFailed = true; } if (!quiet) Account.touch(); };
 let TODAY = dayNow();
 const piece = n => S.book.find(b => b.day === n);
 for (const b of S.book) if (b.day === undefined) { // pieces from before lessons had days
@@ -35,6 +37,7 @@ const HOME = 'https://daybrush.art/';
 // sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
 async function share(b) {
   const text = `I made today's piece on Daybrush: ${b.style}.`.replace("today's", b.day === TODAY ? "today's" : 'a'), d = { title: 'Daybrush', text, url: HOME };
+  if (Phone) return Phone.share(d, b.img);
   if (navigator.share) {
     try { if (b.img) { const f = new File([await (await fetch(b.img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ ...d, files: [f] })) d.files = [f]; } } catch {}
     try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -61,6 +64,19 @@ async function readPhoto(file) {
 }
 
 const LEGAL = '<p class="legal small"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="./?help#account">Help</a></p>';
+// iPhone app: one reminder a day, at a time the person picks
+const clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+function askRemind(then) {
+  box.innerHTML = `<h2 id="box-title">A reminder each day</h2><p>We'll tell you which art style is up. Nothing on days you've already made your piece.</p><label class="hour">Remind me at<input type="time" id="hour" value="${S.remind?.at || '18:00'}" required></label><div class="tools"><button class="btn go" id="yes">Remind me</button><button class="btn plain" id="no" style="margin-left:16px">No thanks</button></div>`;
+  let ok = false; $('#yes').onclick = () => { ok = $('#hour').value; if (ok) box.close(); }; $('#no').onclick = () => box.close();
+  box.onclose = async () => { if (ok) await setRemind(ok); else if (!S.remind?.on) { S.remind = { on: false, at: '18:00' }; save(); } then?.(); };
+  box.showModal(); $('#yes').focus({ focusVisible: false });
+}
+async function setRemind(time) {
+  const yes = !!time && await Phone.mayRemind(); S.remind = { on: yes, at: time || S.remind?.at || '18:00' }; save();
+  if (yes) UI.toast(`We'll remind you at ${clock(time)}.`); else if (time) UI.toast('Notifications are off for Daybrush. You can turn them on in the Settings app.');
+  return yes;
+}
 // the front wall: the date, one artwork, its title and why it was chosen for today
 function cover(n) {
   const l = lessonOf(n), me = at(n), done = piece(n);
@@ -69,6 +85,7 @@ function cover(n) {
   ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share it</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
   : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}`}</div></section>${LEGAL}`;
   if (done) $('#share').onclick = () => share(done);
+  if (Phone && !S.remind) { $('#start').insertAdjacentHTML('afterend', '<button class="quiet" id="remind">Remind me every day</button>'); $('#remind').onclick = () => askRemind(() => cover(n)); }
 }
 
 const square = (b, n) => { const l = b && LESSONS.find(x => x.style === b.style), name = say(n, { month: 'long', day: 'numeric' }), cap = `<span>${dateOf(n).getDate()}</span>`;
@@ -85,9 +102,11 @@ sketchbook() {
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
   <p class="on"><a class="quiet" href="#past">${every() ? 'All lessons' : 'Past lessons'}</a></p>
   <details class="extra" id="sets"><summary>Settings</summary>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
-  <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations on phones that support them</label></details></section>${LEGAL}`;
+  ${Phone ? `<div class="hour"><label class="check"><input type="checkbox" id="bell"${S.remind?.on ? ' checked' : ''}>Daily reminder</label><input type="time" id="hour" value="${S.remind?.at || '18:00'}" aria-label="Reminder time" required${S.remind?.on ? '' : ' hidden'}></div>` : ''}
+  <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations${Phone ? '' : ' on phones that support them'}</label></details></section>${LEGAL}`;
   view.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; S.asked = true; save(); });
   $('#buzz').onchange = e => { S.buzz = e.target.checked; UI.setBuzz(S.buzz); save(); UI.buzz(); };
+  if (Phone) { const bell = $('#bell'), hour = $('#hour'); bell.onchange = async () => { bell.checked = await setRemind(bell.checked && hour.value); hour.hidden = !bell.checked; }; hour.onchange = () => { if (hour.value) setRemind(hour.value); }; }
   view.querySelectorAll('[data-day]').forEach(b => b.onclick = () => show(piece(+b.dataset.day)));
   view.querySelectorAll('[data-loose]').forEach(b => b.onclick = () => show(S.book[+b.dataset.loose]));
 },
@@ -96,19 +115,22 @@ past(want) {
   const l = want >= 0 ? lessonOf(want) : null, last = every() ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].filter(n => n !== TODAY); if (!every()) days.reverse();
   view.innerHTML = `<section class="page"><h1>${every() ? 'All lessons' : 'Past lessons'}</h1>
   ${S.own ? '<p class="sum">Testing view. Every lesson is open on this device, including the ones still to come.</p><button class="btn" id="own-off">Turn off testing view</button>'
-  : every() ? '<p class="sum">Your account opens every lesson, including the ones still to come.</p>' : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.</p>`}
-  ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
+  : every() ? '<p class="sum">Your account opens every lesson, including the ones still to come.</p>' : all ? `<p class="sum">${Phone ? 'Your account' : 'Your subscription'} opens every past lesson.</p>` : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}${Phone ? 'Each lesson is open on its own day, until midnight.' : 'Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.'}</p>`}
+  ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : Phone ? 'Closed' : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
   <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
 },
 account() { Account.page(); }};
 
+// iPhone app: the camera and photo library buttons
+const fromPhone = (root, use) => root.querySelectorAll('[data-from]').forEach(b => b.onclick = async () => { $('#err').textContent = ''; try { const f = await Phone.picture(b.dataset.from); if (f) await use(f); } catch (e) { $('#err').textContent = e.message; } });
 // one finished piece, seen large
 function show(b) {
   const paint = () => { box.innerHTML = `<div class="held">${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : ''}<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><p id="err" role="alert"></p>
-    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button><label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label><button class="btn plain" id="drop-it">Remove</button></div></div>`;
+    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button>${Phone ? `<button class="btn plain" data-from="camera">${b.img ? 'New photo' : 'Take a photo'}</button><button class="btn plain" data-from="library">${b.img ? 'Choose another' : 'Choose a photo'}</button>` : `<label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label>`}<button class="btn plain" id="drop-it">Remove</button></div></div>`;
     $('#shut').onclick = () => box.close(); $('#send').onclick = () => share(b);
-    box.querySelector('input').onchange = async e => { const f = e.target.files[0], was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
+    const swap = async f => { const was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
+    if (Phone) fromPhone(box, swap); else box.querySelector('input').onchange = e => swap(e.target.files[0]);
     $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
   paint(); Account.photo(b).then(big => { const i = box.querySelector('.held img'); if (big && i && i.src === b.img) i.src = big; }); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
 }
@@ -187,10 +209,12 @@ make(l, n, dir = 0) {
     turnTo(me.m);
     if (DEMOS[l.id]) ready(); else script(`demo-${l.id}.js`).then(ready, () => { $('#busy')?.remove(); $('#sm').textContent += ' The demo picture could not load, but the steps still work.'; });
   } else {
-    view.innerHTML = `${rail()}<section class="bench"><div class="art"><label class="drop" id="drop"></label></div>
+    view.innerHTML = `${rail()}<section class="bench"><div class="art">${Phone ? '<div class="drop" id="drop"></div><div class="tools"><button class="btn plain" data-from="camera">Take a photo</button><button class="btn plain" data-from="library">Choose a photo</button></div>' : '<label class="drop" id="drop"></label>'}</div>
     <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${l.checks.map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
-    const drop = $('#drop'), paint = () => { drop.innerHTML = `${photo ? `<img src="${photo}" alt="Your piece">` : '<span>Add a photo of your piece<small>You can also skip this and add one later.</small></span>'}<input type="file" id="photo-file" accept="image/*" aria-label="Add a photo of your piece">`;
-      $('#photo-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; drop.firstElementChild.outerHTML = UI.ring('Opening your photo'); $('#err').textContent = ''; try { photo = await readPhoto(f); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } paint(); }; };
+    const drop = $('#drop'), paint = () => { drop.innerHTML = `${photo ? `<img src="${photo}" alt="Your piece">` : '<span>Add a photo of your piece<small>You can also skip this and add one later.</small></span>'}${Phone ? '' : '<input type="file" id="photo-file" accept="image/*" aria-label="Add a photo of your piece">'}`;
+      if (!Phone) $('#photo-file').onchange = e => use(e.target.files[0]); };
+    const use = async f => { if (!f) return; drop.firstElementChild.outerHTML = UI.ring('Opening your photo'); $('#err').textContent = ''; try { photo = await readPhoto(f); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } paint(); };
+    if (Phone) fromPhone(view, use);
     paint(); $('#next').textContent = 'Put it in my sketchbook';
   }
   const keep = () => {
@@ -200,6 +224,7 @@ make(l, n, dir = 0) {
     S.from = Math.min(S.from, n); save();
     if (saveFailed) { if (was) S.book[i] = was; else S.book.shift(); save(); $('#err').textContent = 'This browser has no room left. Remove an older piece from your sketchbook, or save without a photo.'; $('#err').scrollIntoView({ block: 'center' }); return; }
     S.D[n] = { read: false, m: 0 }; save(); location.hash = 'sketchbook'; UI.buzz(30); UI.toast(`${l.style} is in your sketchbook.`);
+    if (Phone && !S.remind) setTimeout(() => { if (read().page === 'sketchbook' && !box.open) askRemind(P.sketchbook); }, 1200);
   };
   mark();
 }};

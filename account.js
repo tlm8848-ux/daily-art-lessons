@@ -2,6 +2,7 @@
 // Everything still works signed out. localStorage is the working copy; sync() matches it to the account.
 // The key below is meant to be public. The database's own rules decide who can read what.
 const Account = (() => {
+  const Phone = window.Phone, SITE = Phone ? 'https://daybrush.art/' : location.origin + location.pathname; // the iPhone app sends people to the website for links in emails
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 2;
   const MAIL = true; // Supabase sends email through Resend as noreply@daybrush.art; false makes "forgot password" take a message instead
   let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {};
@@ -16,8 +17,8 @@ const Account = (() => {
   // photos: the sketchbook shows small copies and the full one is fetched when a piece is opened.
   // Each is downloaded once per device and then kept in the browser's cache, under the time it was last changed.
   const SHELF = 'daybrush-photos', key = (id, b, big) => `${location.origin}${location.pathname}photo/${id}/${b.day}-${b.at || 0}${big ? '' : '-s'}`;
-  const recall = async k => { try { const r = await (await caches.open(SHELF)).match(k); return r && await r.blob(); } catch {} };
-  const stash = async (k, blob) => { try { await (await caches.open(SHELF)).put(k, new Response(blob)); } catch {} };
+  const recall = async k => { if (Phone) return Phone.recall(k); try { const r = await (await caches.open(SHELF)).match(k); return r && await r.blob(); } catch {} };
+  const stash = async (k, blob) => { if (Phone) return Phone.stash(k, blob); try { await (await caches.open(SHELF)).put(k, new Response(blob)); } catch {} };
   const shrink = async blob => { const p = await createImageBitmap(blob), k = Math.min(1, 360 / Math.min(p.width, p.height)), c = document.createElement('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k);
     c.getContext('2d').drawImage(p, 0, 0, c.width, c.height); return new Promise(yes => c.toBlob(yes, 'image/jpeg', .78)); };
   const file = (id, b, big) => `${id}/${b.day}${big || !b.at ? '' : '-s'}.jpg`; // photos from before small copies have no time and one file
@@ -115,7 +116,7 @@ const Account = (() => {
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name']) delete S[k]; removed.clear(); if (Phone) Phone.forget(); else try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -204,13 +205,13 @@ const Account = (() => {
         catch (x) { b.disabled = false; b.textContent = 'Try again'; err("That didn't go through, so your account is still here. " + plain(x).say); } };
       return;
     }
-    if (mode === 'sent') { wrap('Check your email', '<p class="sum">We sent you a link. Open it on this device to finish. If it isn\'t there in a minute or two, look in your junk folder.</p>'); mode = 'in'; return; }
+    if (mode === 'sent') { wrap('Check your email', `<p class="sum">We sent you a link. ${Phone ? 'Open it, then come back here and sign in.' : 'Open it on this device to finish.'} If it isn't there in a minute or two, look in your junk folder.</p>`); mode = 'in'; return; }
     if (mode === 'asked') { wrap('We have your address', '<p class="sum">We\'ll email you a link to choose a new password. Your sketchbook is safe until then, and you can keep doing the daily lesson without signing in.</p><a class="btn go" href="#today">Today\'s lesson</a>'); mode = 'in'; return; }
     if (mode === 'forgot') {
       wrap('Forgot your password?', MAIL ? `<p class="sum">We'll email you a link to choose a new one.</p><form>${emailBox()}${go}Send the link</button></form>${other('in', 'Back to sign in')}`
         : `<p class="sum">Still signed in on another phone or computer? Open Account there and choose Change password.</p><p>If not, leave your email. Reset links aren't automatic yet, so it can take a while, but we'll send you one. Your sketchbook stays safe in the meantime.</p><form>${emailBox()}${go}Ask for a link</button></form>${other('in', 'Back to sign in')}`);
       return form(async d => { const to = d.get('email').trim();
-        if (MAIL) { await ok(db.auth.resetPasswordForEmail(to, { redirectTo: location.origin + location.pathname })); turn('sent'); } else { await ok(db.rpc('ask_for_help', { p_email: to, p_topic: 'password' })); turn('asked'); } });
+        if (MAIL) { await ok(db.auth.resetPasswordForEmail(to, { redirectTo: SITE })); turn('sent'); } else { await ok(db.rpc('ask_for_help', { p_email: to, p_topic: 'password' })); turn('asked'); } });
     }
     if (mode !== 'new') mode = 'in';
     const loose = S.uid ? unsaved() : 0;
@@ -226,7 +227,7 @@ const Account = (() => {
     form(async d => {
       const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." }, name = d.get('name').trim();
       if (sessionStorage.getItem('daybrush-young') || new Date(+d.get('by') + 13, d.get('bm') - 1, +d.get('bd')) > new Date()) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
-      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: location.origin + location.pathname } }));
+      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: SITE } }));
       if (r.user && !r.session && !r.user.identities?.length) throw new Error('User already registered'); // with email confirmation on, a taken address comes back like this instead of as an error
       typed = {}; if (r.session) { location.hash = 'sketchbook'; UI.toast(name ? `Welcome, ${name}. Your account is ready.` : 'Your account is ready.'); } else turn('sent');
     });
@@ -236,7 +237,7 @@ const Account = (() => {
     app = a; badge(); photos(); if (/^\?help\b/.test(location.search)) mode = 'help';
     const begin = () => load().catch(() => set('failed'));
     // a link from an email has to be read right away; otherwise the first screen comes first
-    if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
+    if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) document.readyState === 'complete' ? setTimeout(begin, 300) : addEventListener('load', () => setTimeout(begin, 300));
     addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
   return { start, touch, page, line, sub, all, photo, title };

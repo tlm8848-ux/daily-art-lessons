@@ -1,0 +1,77 @@
+import XCTest
+
+// Walks through the real app the way a person would. Each screen is kept as a picture in the test results.
+final class AppUITests: XCTestCase {
+    let app = XCUIApplication()
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    var web: XCUIElement { app.webViews.firstMatch }
+
+    override func setUp() { continueAfterFailure = false }
+
+    func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+    func find(_ label: String, wait: TimeInterval = 20) -> XCUIElement {
+        let match = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        if !match.waitForExistence(timeout: wait) { snap("missing " + label); XCTFail("Can't find \(label)") }
+        return match
+    }
+    func says(_ text: String, wait: TimeInterval = 20) {
+        let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        if !match.waitForExistence(timeout: wait) { snap("missing " + text); XCTFail("The screen never says \(text)") }
+    }
+    func tap(_ label: String) { find(label).tap() }
+
+    func test1Reminder() throws {
+        app.launch(); says("New here?"); sleep(2); snap("01 Today")
+        tap("Remind me every day"); _ = find("No thanks"); sleep(1); snap("02 Reminder")
+        // two minutes from now, on the time wheels
+        let hour = web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Remind me at'")).allElementsBoundByIndex.last!
+        hour.tap(); sleep(1); snap("03 Time")
+        let soon = Date().addingTimeInterval(125), c = Calendar.current.dateComponents([.hour, .minute], from: soon)
+        let wheels = app.pickerWheels; XCTAssertTrue(wheels.firstMatch.waitForExistence(timeout: 5))
+        wheels.element(boundBy: 0).adjust(toPickerWheelValue: String((c.hour! + 11) % 12 + 1))
+        wheels.element(boundBy: 1).adjust(toPickerWheelValue: String(format: "%02d", c.minute!))
+        if wheels.count > 2 { wheels.element(boundBy: 2).adjust(toPickerWheelValue: c.hour! < 12 ? "AM" : "PM") }
+        snap("04 Time set")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
+        tap("Remind me")
+        let allow = springboard.buttons["Allow"]; XCTAssertTrue(allow.waitForExistence(timeout: 10)); snap("05 Asking"); allow.tap()
+        says("remind you at"); snap("06 Reminder set")
+        XCUIDevice.shared.press(.home)
+        let note = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Today: '")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 170), "The reminder never came"); snap("07 Reminder arrives"); note.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10)); says("New here?"); snap("08 Opened from the reminder")
+    }
+
+    func test2LessonAndPhoto() throws {
+        app.launch(); tap("Start"); _ = find("How it happened"); sleep(2); snap("10 History")
+        tap("Make one"); tap("Make it"); _ = find("Go to step 1"); sleep(1); snap("11 Warm-up"); tap("Go to step 1")
+        for n in 2...6 { _ = find("Go to step \(n)"); sleep(4); snap("12 Step \(n - 1)"); tap("Go to step \(n)") }
+        tap("I'm finished"); _ = find("Hang it up"); snap("13 Finish")
+        tap("Take a photo")
+        let ok = springboard.buttons["Allow"]; if ok.waitForExistence(timeout: 4) { snap("14 Camera asks"); ok.tap() }
+        says("have a camera"); snap("15 No camera here") // the simulator has none
+        tap("Choose a photo"); sleep(4); snap("16 Photo library")
+        let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20)); first.tap()
+        _ = find("Your piece"); sleep(1); snap("17 Photo added")
+        tap("Put it in my sketchbook"); says("Your first page is filled"); sleep(1); snap("18 Sketchbook")
+    }
+
+    func test3StillThereAfterRestart() throws {
+        app.launch(); says("You made this one"); snap("20 Today, made"); tap("Open my sketchbook"); sleep(1)
+        let page = web.buttons.matching(NSPredicate(format: "label CONTAINS 'December' OR label CONTAINS 'January'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10)); page.tap(); _ = find("New photo"); snap("21 Photo kept")
+    }
+
+    func test4OtherPages() throws {
+        app.launch(); tap("Sketchbook"); sleep(1); tap("Settings"); sleep(1); app.swipeUp(); sleep(1); snap("30 Settings")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'subscription'")).firstMatch.exists)
+        tap("Past lessons"); sleep(1); snap("31 Past lessons")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'subscription'")).firstMatch.exists)
+        tap("Today"); sleep(1); app.swipeUp(); tap("Privacy"); sleep(5); snap("32 Privacy")
+        app.terminate(); app.launch(); tap("Sign up"); _ = find("Create an account"); sleep(1); snap("33 Sign up")
+    }
+}

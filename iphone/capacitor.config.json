@@ -1,0 +1,12 @@
+{
+  "appId": "art.daybrush.app",
+  "appName": "Daybrush",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "loggingBehavior": "debug",
+  "ios": { "allowsLinkPreview": false },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#ffffff", "showSpinner": false },
+    "LocalNotifications": { "presentationOptions": ["banner", "list", "sound"] }
+  }
+}

@@ -6,7 +6,7 @@ const UI = (() => {
 
   // vibration: Android has an API for it; iPhones give a light tap when a switch is flipped
   let on = true, flip = null; const apple = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const buzz = (ms = 12) => { if (!on) return; try {
+  const buzz = (ms = 12) => { if (!on) return; if (window.Phone) return Phone.buzz(ms); try {
     if (!apple) { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); return; }
     if (!flip) { flip = document.createElement('label'); flip.setAttribute('aria-hidden', 'true'); flip.style.cssText = 'position:fixed;left:-999px;width:1px;height:1px;overflow:hidden'; flip.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(flip); }
     flip.click(); } catch {} };
