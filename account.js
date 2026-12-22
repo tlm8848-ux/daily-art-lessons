@@ -9,6 +9,7 @@ const Account = (() => {
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isData = s => !!s && s.startsWith('data:'), piece = d => app.S.book.find(b => b.day === d);
   const unsaved = () => app.S.book.filter(b => b.day >= 0 && (!b.saved || isData(b.img))).length;
+  const all = () => sub() && !!app.S.all; // the owner's account also opens lessons still to come
   const sub = () => !!app?.S.sub && new Date(app.S.sub) > new Date();
   const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
 
@@ -66,10 +67,10 @@ const Account = (() => {
   }
 
   async function match(id) {
-    const S = app.S, before = JSON.stringify([S.book, S.from, S.sub, S.name]);
+    const S = app.S, before = JSON.stringify([S.book, S.from, S.sub, S.all, S.name]);
     const still = () => { if (user?.id !== id) throw new Error('signed out'); };
     const rows = []; for (let i = 0; ; i += 1000) { const r = await ok(db.from('pieces').select('day,style,level,has_photo,photo_at').order('day').range(i, i + 999)); rows.push(...r); if (r.length < 1000) break; }
-    const [me, pass] = await Promise.all([ok(db.from('profiles').select('name,level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at').maybeSingle())]);
+    const [me, pass] = await Promise.all([ok(db.from('profiles').select('name,level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at,all_days').maybeSingle())]);
     still(); if (!me) { await leave(); redraw(); UI.toast('This account was deleted, so its pages are gone from this device too.'); throw new Error('account gone'); }
     const known = S.cloud ||= {}, there = new Map(rows.map(r => [r.day, r]));
 
@@ -84,7 +85,7 @@ const Account = (() => {
     for (const b of S.book) if (b.saved && !there.has(b.day)) b.saved = false;
     S.book.sort((a, b) => (b.day ?? -1) - (a.day ?? -1));
     if (me.level && (!S.prof || S.prof === S.level + '|' + S.mat)) { S.level = me.level; S.mat = me.materials || S.mat; S.asked = true; }
-    S.name = me.name || ''; S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; app.save(true);
+    S.name = me.name || ''; S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; S.all = !!S.sub && pass.all_days; app.save(true);
 
     // from this device to the account
     let trouble = null;
@@ -107,14 +108,14 @@ const Account = (() => {
     if (mine.level !== me.level || mine.materials !== me.materials || mine.first_day !== me.first_day) await ok(db.from('profiles').update(mine).eq('id', id));
     still(); if (S.asked) S.prof = S.level + '|' + S.mat;
 
-    app.save(true); if (JSON.stringify([S.book, S.from, S.sub, S.name]) !== before) app.redraw();
+    app.save(true); if (JSON.stringify([S.book, S.from, S.sub, S.all, S.name]) !== before) app.redraw();
     if (trouble) throw trouble;
   }
 
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'name']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -226,6 +227,7 @@ const Account = (() => {
       const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." }, name = d.get('name').trim();
       if (sessionStorage.getItem('daybrush-young') || new Date(+d.get('by') + 13, d.get('bm') - 1, +d.get('bd')) > new Date()) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
       const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: location.origin + location.pathname } }));
+      if (r.user && !r.session && !r.user.identities?.length) throw new Error('User already registered'); // with email confirmation on, a taken address comes back like this instead of as an error
       typed = {}; if (r.session) { location.hash = 'sketchbook'; UI.toast(name ? `Welcome, ${name}. Your account is ready.` : 'Your account is ready.'); } else turn('sent');
     });
   }
@@ -237,5 +239,5 @@ const Account = (() => {
     if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
     addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
-  return { start, touch, page, line, sub, photo, title };
+  return { start, touch, page, line, sub, all, photo, title };
 })();

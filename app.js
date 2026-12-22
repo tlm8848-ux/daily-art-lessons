@@ -28,7 +28,8 @@ S.from = Math.min(S.from ?? TODAY, TODAY, ...S.book.filter(b => b.day >= 0).map(
 UI.setBuzz(S.buzz);
 const at = n => S.D[n] ||= { read: false, m: 0 };
 const lv = () => LEVELS.find(l => l.id === S.level) || LEVELS[0];
-const open = n => n === TODAY || n < TODAY && Account.sub() || !!S.own && n < TODAY + AHEAD;
+const every = () => !!S.own || Account.all();
+const open = n => n === TODAY || n < TODAY && Account.sub() || every() && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
 const HOME = 'https://daybrush.art/';
 // sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
@@ -81,7 +82,7 @@ sketchbook() {
   view.innerHTML = `<section class="page"><h1>${Account.title()}</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}${piece(TODAY) ? ` Tomorrow\'s opens in <span id="wait">${wait()}</span>.` : ''}</p><p class="small" id="kept">${Account.line()}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
-  <p class="on"><a class="quiet" href="#past">Past lessons</a></p>
+  <p class="on"><a class="quiet" href="#past">${every() ? 'All lessons' : 'Past lessons'}</a></p>
   <details class="extra" id="sets"><summary>Settings</summary>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
   <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations on phones that support them</label></details></section>`;
   view.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; S.asked = true; save(); });
@@ -91,10 +92,10 @@ sketchbook() {
 },
 past(want) {
   const all = S.own || Account.sub();
-  const l = want >= 0 ? lessonOf(want) : null, last = S.own ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].reverse().filter(n => n !== TODAY);
-  view.innerHTML = `<section class="page"><h1>Past lessons</h1>
+  const l = want >= 0 ? lessonOf(want) : null, last = every() ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].filter(n => n !== TODAY); if (!every()) days.reverse();
+  view.innerHTML = `<section class="page"><h1>${every() ? 'All lessons' : 'Past lessons'}</h1>
   ${S.own ? '<p class="sum">Testing view. Every lesson is open on this device, including the ones still to come.</p><button class="btn" id="own-off">Turn off testing view</button>'
-  : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.</p>`}
+  : every() ? '<p class="sum">Your account opens every lesson, including the ones still to come.</p>' : all ? '<p class="sum">Your subscription opens every past lesson.</p>' : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.</p>`}
   ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
   <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
@@ -192,7 +193,7 @@ make(l, n, dir = 0) {
     paint(); $('#next').textContent = 'Put it in my sketchbook';
   }
   const keep = () => {
-    if (n > TODAY) { location.hash = 'past'; UI.toast('Testing a future lesson, so nothing was saved.'); return; }
+    if (n > TODAY) { location.hash = 'past'; UI.toast('This lesson hasn\'t come up yet, so it won\'t go in your sketchbook.'); return; }
     const was = piece(n), i = S.book.indexOf(was), b = { day: n, style: l.style, level: lv().name, date: say(n, { month: 'long', day: 'numeric', year: 'numeric' }), img: photo, cloud: !!was?.cloud && !photo?.startsWith('data:') };
     if (was) S.book[i] = b; else S.book.unshift(b);
     S.from = Math.min(S.from, n); save();
@@ -257,7 +258,7 @@ async function unlock() {
   if (sum === KEYSUM) { S.own = true; save(); } go(); return true;
 }
 Account.start({ S, save, date: n => say(n, { month: 'long', day: 'numeric', year: 'numeric' }), today: () => TODAY,
-  redraw() { const w = read(); if (box.open) return; if (w.page === 'sketchbook') { const y = scrollY, o = $('#sets')?.open; P.sketchbook(); if (o) $('#sets').open = true; scrollTo(0, y); } else if (w.page === 'today') cover(TODAY); } });
+  redraw() { const w = read(); if (box.open) return; if (w.page === 'sketchbook') { const y = scrollY, o = $('#sets')?.open; P.sketchbook(); if (o) $('#sets').open = true; scrollTo(0, y); } else if (w.page === 'today') cover(TODAY); else if (w.page === 'past') { const y = scrollY; P.past(w.want); scrollTo(0, y); } else if (!w.part && $('.days')) go(); } });
 history.scrollRestoration = 'manual'; addEventListener('hashchange', async () => { if (!await unlock()) go(); });
 unlock().then(did => { if (!did) go(); const b = $('#boot'); if (b) { b.classList.add('off'); setTimeout(() => b.remove(), 300); }
   // once the first screen is up, quietly fetch what Start will need
