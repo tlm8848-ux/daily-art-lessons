@@ -34,17 +34,20 @@ const every = () => !!S.own || Account.all();
 const open = n => n === TODAY || n < TODAY && Account.sub() || every() && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
 const HOME = 'https://daybrush.art/';
-// sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
-async function share(b) {
-  const text = `I made today's piece on Daybrush: ${b.style}.`.replace("today's", b.day === TODAY ? "today's" : 'a'), d = { title: 'Daybrush', text, url: HOME };
-  if (Phone) return Phone.share(d, b.img);
+// opens the device's share menu with a message and the link; where a browser has no such menu, copies both instead
+async function send(text, img) {
+  if (Phone) return Phone.share(img ? { title: 'Daybrush', text: `${text} ${HOME}` } : { title: 'Daybrush', text, url: HOME }, img);
   if (navigator.share) {
-    try { if (b.img) { const f = new File([await (await fetch(b.img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ ...d, files: [f] })) d.files = [f]; } } catch {}
+    let d = { title: 'Daybrush', text, url: HOME };
+    // some apps drop a separate link when a photo comes along, so then the link goes inside the message
+    try { if (img) { const files = [new File([await (await fetch(img)).blob()], 'daybrush.jpg', { type: 'image/jpeg' })], withPhoto = { text: `${text} ${HOME}`, files }; if (navigator.canShare?.(withPhoto)) d = withPhoto; } } catch {}
     try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   if (box.open) box.close();
-  try { await navigator.clipboard.writeText(`${text} ${HOME}`); UI.toast('Copied. Paste it anywhere to share.'); } catch { UI.toast(HOME.slice(8)); }
+  try { await navigator.clipboard.writeText(`${text} ${HOME}`); UI.toast('Message and link copied. Paste them anywhere to share.'); } catch { UI.toast(HOME.slice(8)); }
 }
+const share = b => send(`I made ${b.day === TODAY ? "today's" : 'a'} piece on Daybrush: ${b.style}. It's one art lesson a day, and all you need is a pencil.`, b.img);
+const invite = n => send(`Learn a new art style every day with Daybrush. ${n === TODAY ? "Today's lesson" : 'This one'}: ${lessonOf(n).style}. All you need is a pencil.`);
 let photo = null, stop = () => {}, cur = null;
 
 const radios = (name, list, on, legend) => `<fieldset><legend>${legend}</legend><div class="opts">${list.map(o =>
@@ -82,9 +85,9 @@ function cover(n) {
   const l = lessonOf(n), me = at(n), done = piece(n);
   view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
-  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share it</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}`}</div></section>${LEGAL}`;
-  if (done) $('#share').onclick = () => share(done);
+  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share my piece</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}<button class="quiet" id="share">Share this lesson</button>`}</div></section>${LEGAL}`;
+  $('#share').onclick = () => done ? share(done) : invite(n);
   if (Phone && !S.remind) { $('#start').insertAdjacentHTML('afterend', '<button class="quiet" id="remind">Remind me every day</button>'); $('#remind').onclick = () => askRemind(() => cover(n)); }
 }
 
@@ -130,12 +133,19 @@ const CAMERA = !Phone && matchMedia('(pointer:coarse)').matches ? "If the camera
 const fromPhone = (root, use) => root.querySelectorAll('[data-from]').forEach(b => b.onclick = async () => { $('#err').textContent = ''; try { const f = await Phone.picture(b.dataset.from); if (f) await use(f); } catch (e) { $('#err').textContent = e.message; } });
 // one finished piece, seen large
 function show(b) {
-  const paint = () => { box.innerHTML = `<div class="held">${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : ''}<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><p id="err" role="alert"></p>
-    <div class="tools"><button class="btn" id="shut">Close</button><button class="btn plain" id="send">Share</button>${Phone ? `<button class="btn plain" data-from="camera">${b.img ? 'New photo' : 'Take a photo'}</button><button class="btn plain" data-from="library">${b.img ? 'Choose another' : 'Choose a photo'}</button>` : `<label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label>`}<button class="btn plain" id="drop-it">Remove</button></div>${b.img || !CAMERA ? '' : `<p class="small">${CAMERA}</p>`}</div>`;
-    $('#shut').onclick = () => box.close(); $('#send').onclick = () => share(b);
-    const swap = async f => { const was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
-    if (Phone) fromPhone(box, swap); else box.querySelector('input').onchange = e => swap(e.target.files[0]);
-    $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
+  const day = b.day >= 0 ? say(b.day, { month: 'long', day: 'numeric' }) : b.date;
+  // three states: looking at it, asked to remove it, or a new photo waiting for a yes; nothing is lost until someone says so
+  const paint = (state, fresh) => { const src = fresh || b.img, on = (id, f) => { const e = box.querySelector(id); if (e) e.onclick = f; };
+    box.innerHTML = `<div class="held"><button class="icon" id="shut" aria-label="Close"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg></button>
+    ${src ? `<img src="${esc(src)}" alt="Your ${esc(b.style)} piece">` : ''}${state === 'remove' ? `<h2 id="box-title">Remove your ${esc(b.style)}?</h2><p>${b.img ? 'The photo goes too, and ' : ''}${day} will be empty in your sketchbook.</p><div class="tools"><button class="btn go" id="keep">Keep it</button><button class="btn plain" id="drop-yes">Remove it</button></div>`
+    : state === 'swap' ? '<h2 id="box-title">Use this photo?</h2><p>It takes the place of the one you have now.</p><div class="tools"><button class="btn go" id="keep">Keep the old one</button><button class="btn plain" id="swap-yes">Use the new one</button></div>'
+    : `<h2 id="box-title">${esc(b.style)}</h2><p class="small">${esc(b.date)}, ${esc(b.level)}</p><div class="tools"><button class="btn plain" id="send">Share</button>${Phone ? `<button class="btn plain" data-from="camera">${b.img ? 'New photo' : 'Take a photo'}</button><button class="btn plain" data-from="library">${b.img ? 'Choose another' : 'Choose a photo'}</button>` : `<label class="btn file">${b.img ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*"></label>`}</div>${b.img || !CAMERA ? '' : `<p class="small">${CAMERA}</p>`}`}
+    <p id="err" role="alert"></p>${state ? '' : '<button class="quiet small" id="drop-it">Remove this piece</button>'}</div>`;
+    const use = photo => { const was = b.img; b.img = photo; save(); if (saveFailed) { b.img = was; save(); paint(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); };
+    on('#shut', () => box.close()); on('#keep', () => paint()); on('#send', () => share(b)); on('#swap-yes', () => use(fresh)); on('#drop-it', () => { paint('remove'); $('#keep').scrollIntoView({ block: 'nearest' }); });
+    on('#drop-yes', () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); });
+    const pick = box.querySelector('input, [data-from]'), got = async f => { if (!f) return; try { const p = await readPhoto(f); if (!pick.isConnected) return; if (b.img) { paint('swap', p); $('#keep').scrollIntoView({ block: 'nearest' }); } else use(p); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
+    if (Phone) fromPhone(box, got); else if (pick) pick.onchange = e => got(e.target.files[0]); };
   paint(); Account.photo(b).then(big => { const i = box.querySelector('.held img'); if (big && i && i.src === b.img) i.src = big; }); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
 }
 
