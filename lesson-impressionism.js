@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'impressionism', style: 'Impressionism', skill: 'Broken color', img: 'sunrise.jpg', pos: '62% 40%',
   alt: 'Impression, Sunrise by Claude Monet: a small orange sun over a misty blue harbor with rowing boats',
   by: 'Claude Monet, Impression, Sunrise, 1872. Musée Marmottan Monet, Paris.',
-  pitch: 'Meet the style, see how it works, then paint a misty harbor at sunrise. You will learn to build color from separate strokes.',
+  pitch: "A critic saw this foggy harbor in 1874 and made fun of it. The insult became the name. You'll paint the same sunrise in loose dabs that don't touch.",
   story: { title: 'The insult that named a movement', body: [
       'In 1874 a group of painters in Paris skipped the official Salon and put on their own show. Claude Monet hung this view of the harbor at Le Havre and called it <i>Impression, Sunrise</i>.',
       'The critic Louis Leroy mocked it as a mere impression, not a finished painting. The name stuck, and some of the artists adopted it.'],

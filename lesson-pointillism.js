@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'pointillism', style: 'Pointillism', skill: 'Building with dots', img: 'seurat.jpg', pos: '70% 50%',
   alt: 'A Sunday on La Grande Jatte by Georges Seurat: people in hats and with parasols relax on a sunny riverbank',
   by: 'Georges Seurat, A Sunday on La Grande Jatte, 1884 to 1886. Art Institute of Chicago.',
-  pitch: 'Meet the painters who used science and patience, then build a sunny coast from nothing but dots. You will learn to control color one touch at a time.',
+  pitch: "Seurat spent about two years on one afternoon in the park, dot by dot. Yours will take less time. Bring a cotton swab.",
   story: { title: 'Two years of tiny touches', body: [
       'Georges Seurat was 24 when he began this painting. It is about ten feet wide and took him until 1886 to finish. He covered it in small touches of separate color.',
       'He had been reading scientists who wrote about color. They showed that a color looks different depending on what sits next to it. Seurat wanted painting to work by those rules.'],

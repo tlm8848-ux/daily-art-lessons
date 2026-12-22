@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'chinese-ink-landscape', style: 'Chinese ink landscape', skill: 'Ink from pale to dark', img: 'earlyspring.jpg', pos: '55% 35%',
   alt: 'Early Spring by Guo Xi: twisting mountains rise out of mist, painted in ink on silk',
   by: 'Guo Xi, Early Spring, 1072. National Palace Museum, Taipei.',
-  pitch: 'Meet a tradition more than a thousand years old, then paint mountains that fade into mist. You will learn to make deep space with a single color.',
+  pitch: "One brush, one ink, and a mountain so big that the travelers below it look like ants. The secret is mostly water.",
   story: { img: 'fankuan.jpg', alt: 'Travelers Among Mountains and Streams by Fan Kuan: an enormous cliff towers over trees and a tiny path', title: 'Mountains and water', by: 'Fan Kuan, Travelers Among Mountains and Streams, about 1000. National Palace Museum, Taipei. The silk has darkened with age, so the photo is brightened here.', body: [
       'The Chinese word for this kind of painting is shan shui, which means "mountain-water". It is usually made with the same brush and ink that people used for writing.',
       'Fan Kuan painted this scroll about a thousand years ago. It is nearly seven feet tall. The mountain fills most of it, and people almost do not matter.'],

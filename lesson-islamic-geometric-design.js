@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'islamic-geometric-design', style: 'Islamic geometric design', skill: 'Compass and ruler pattern', img: 'pattern.jpg', pos: '50% 50%',
   alt: 'A repeating pattern of blue, orange and gold eight-pointed stars with crosses between them',
   by: 'Star and cross pattern, drawn for this lesson from a traditional design.',
-  pitch: 'Meet a design tradition that turns a circle into an endless pattern, then draw one yourself. You will learn to build something complex from simple steps.',
+  pitch: "No freehand and hardly any measuring. A compass and a ruler give you one star, and from there it never has to stop.",
   story: { title: 'It all starts with a circle', body: [
       'For more than a thousand years, artists from Spain to India have covered walls, doors, books and bowls with patterns like this. Religious buildings mostly avoided pictures of people and animals, so pattern became a great art.',
       'The tools were a compass and a ruler. Many patterns need no measuring at all. You draw circles, join the points where lines cross, and a star appears.'],

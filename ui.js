@@ -1,7 +1,7 @@
 // Small shared touches: loading ring, page slides, swiping, pull to refresh, messages and vibration.
 const UI = (() => {
   const view = document.querySelector('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-  const ring = (label = 'Loading') => `<svg class="ring" viewBox="0 0 50 50" role="img" aria-label="${label}"><circle cx="25" cy="25" r="19"/><circle class="arc" cx="25" cy="25" r="19" pathLength="100"/></svg>`;
+  const ring = (label = 'Loading') => `<svg class="ring" viewBox="0 0 50 50" role="img" aria-label="${label}"><g><circle cx="25" cy="25" r="18.5" pathLength="100"/><circle cx="25" cy="25" r="21.2" pathLength="100"/><circle cx="25" cy="25" r="15.8" pathLength="100"/></g></svg>`;
   const icon = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
   // vibration: Android has an API for it; iPhones give a light tap when a switch is flipped

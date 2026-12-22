@@ -24,16 +24,17 @@ let photo = null, stop = () => {}, cur = null;
 
 const radios = (name, list, on, legend) => `<fieldset><legend>${legend}</legend><div class="opts">${list.map(o =>
   `<label><input type="radio" name="${name}" id="${name}-${o.id}" value="${o.id}"${o.id === on ? ' checked' : ''}><span>${o.name}</span></label>`).join('')}</div></fieldset>`;
-const card = l => `<a class="card" href="#${l.id}"><img src="${l.img}" alt="${esc(l.by)}" style="object-position:${l.pos}"><h3>${l.style}</h3><p>${l.skill}</p>${learned(l.id) ? '<span class="tag">Skill learned</span>' : ''}</a>`;
+const card = l => `<a class="card" href="#${l.id}" style="${THEME.vars(l.id)}"><img src="${l.img}" alt="${esc(l.by)}" style="object-position:${l.pos}"><div>${THEME.title(l, 'h3')}<p>${l.skill}</p>${learned(l.id) ? '<span class="tag">You know this one</span>' : ''}</div></a>`;
 const later = STYLES.filter(s => !LESSONS.some(l => l.style === s.name)).length;
 
-const PLAN = { story: 'Where it came from', look: 'What to spot in the art', practice: 'Try the main skill on screen', make: 'Make your own piece in 6 steps', finish: 'Check your work and save it' };
+const PLAN = { story: () => 'Where it came from, and who started it', look: () => 'Read a real one up close', practice: l => `Warm up: ${l.skill.toLowerCase()}`, make: () => 'Make this one yourself, in 6 steps', finish: () => 'Hang it up and see what stuck' };
+const SHOT = { story: l => l.story.img || l.img, look: l => l.look.img, practice: l => `try-${l.id}.jpg`, make: l => `make-${l.id}.jpg`, finish: () => 'daybrush-icon-180.png' };
 const nextPart = id => ROUTE.find(r => !at(id).seen.includes(r[0]));
 const setup = () => `${lv().name}, ${(MATERIALS.find(m => m.id === S.mat) || MATERIALS[0]).name.replace(/^./, c => c.toLowerCase())}`;
 // asks for level and materials once, when the first lesson starts, and again only from "Change"
 function ask(label, done) {
   const d = $('#setup');
-  d.innerHTML = `<h2 id="setup-title">Two quick questions</h2><p>So the steps fit you. You can change this any time.</p>${radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, 'What will you use?')}<button class="btn go">${label}</button>`;
+  d.innerHTML = `<h2 id="setup-title">Before we start</h2><p>This changes how the steps are written. You can switch later.</p>${radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, 'What will you use?')}<button class="btn go">${label}</button>`;
   let ok = false; d.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; save(); });
   d.querySelector('.go').onclick = () => { ok = true; d.close(); }; d.onclose = () => { if (ok) { S.asked = true; save(); done(); } };
   d.showModal(); d.querySelector('.go').focus({ focusVisible: false });
@@ -43,7 +44,7 @@ const GAPS = [1, 3, 7, 21, 60], today = () => { const n = new Date(); return Mat
 const due = () => Object.keys(S.rev).filter(id => BY[id] && S.rev[id].due <= today()).sort((a, b) => S.rev[a].due - S.rev[b].due)[0];
 function recall(box) {
   const id = due(); if (!id) return; const l = BY[id], r = S.rev[id], q = l.quiz[r.n % l.quiz.length];
-  box.innerHTML = `<section class="wrap recall"><div class="note"><p class="small">Quick memory check: ${l.style}</p><h3>${q.q}</h3><div class="quiz">${q.a.map(a => `<button>${a}</button>`).join('')}</div><p aria-live="polite"></p></div></section>`;
+  box.innerHTML = `<section class="wrap recall"><div class="note"><p class="small">Still remember ${l.style}?</p><h3>${q.q}</h3><div class="quiz">${q.a.map(a => `<button>${a}</button>`).join('')}</div><p aria-live="polite"></p></div></section>`;
   const bs = [...box.querySelectorAll('.quiz button')]; bs.forEach((b, k) => b.onclick = () => { const right = k === q.c; bs.forEach((x, i) => { x.disabled = true; x.className = i === q.c ? 'right' : i === k ? 'wrong' : ''; }); UI.buzz(right ? 12 : 40);
     S.rev[id] = right ? { n: r.n + 1, due: today() + GAPS[Math.min(r.n + 1, GAPS.length - 1)] } : { n: r.n, due: today() + 1 }; save();
     const gap = S.rev[id].due - today(); box.querySelector('[aria-live]').textContent = `${right ? 'Yes.' : 'Not this time.'} ${q.why} You will see this style again ${gap === 1 ? 'tomorrow' : `in ${gap} days`}.`; });
@@ -51,14 +52,14 @@ function recall(box) {
 function cover(l) {
   const me = at(l.id), n = nextPart(l.id), home = l === TODAY && read().page === 'today', open = S.last && BY[S.last.id], other = home && open && open !== l ? open : null;
   const names = Object.fromEntries(ROUTE), label = me.seen.length && n ? `Continue: ${names[n[0]]}` : n ? 'Start the lesson' : 'Do it again';
-  view.innerHTML = `${other ? `<a class="resume" href="#${other.id}-${ROUTE[S.last.r][0]}"><img src="${other.img}" alt=""><span><b>Continue ${other.style}</b><small>You stopped at ${ROUTE[S.last.r][1]}</small></span>${UI.icon('<path d="M9 5l7 7-7 7"/>')}</a>` : ''}
+  view.innerHTML = `${other ? `<a class="resume" href="#${other.id}-${ROUTE[S.last.r][0]}"><img src="${other.img}" alt=""><span><b>Go back to ${other.style}</b><small>You left off at ${ROUTE[S.last.r][1]}</small></span>${UI.icon('<path d="M9 5l7 7-7 7"/>')}</a>` : ''}
   <section class="hero"><figure><img src="${l.img}" alt="${esc(l.alt)}" style="object-position:${l.pos}"></figure>
-  <div class="pitch"><div>${home ? "<p>Today's style</p>" : ''}<h1${l.style.length > 14 ? ' style="font-size:clamp(34px,4.4vw,52px)"' : ''}>${l.style}</h1></div><p>${l.pitch}</p>
+  <div class="pitch"><div>${home ? `<p class="when">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>` : ''}${THEME.title(l, 'h1')}${THEME[l.id].own ? `<p class="own" lang="${THEME[l.id].lang}">${THEME[l.id].own}</p>` : ''}</div><p>${l.pitch}</p>
   <button class="btn go" id="start">${label}</button>
   <p class="fit">About ${lv().min} minutes.${S.asked ? ` Set for: ${setup()}. <button id="change">Change</button>` : ''}</p></div></section>
   <div id="recall"></div>
-  <section class="wrap plan"><h2>Your lesson in 5 parts</h2><ol class="path">${ROUTE.map((r, i) => { const done = me.seen.includes(r[0]), on = n && n[0] === r[0]; return `<li class="${done ? 'done' : on ? 'on' : ''}"><a href="#${l.id}-${r[0]}"><i aria-hidden="true">${done ? UI.icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : i + 1}</i><span><b>${r[1]}</b><small>${PLAN[r[0]]}${done ? '<em>, done</em>' : ''}</small></span></a></li>`; }).join('')}</ol></section>
-  <section class="wrap more"><h2>${home ? 'Try a different style' : 'More styles'}</h2><div class="trio">${order.filter(x => x !== l && x !== other).sort((a, b) => learned(a.id) - learned(b.id)).slice(0, 4).map(card).join('')}</div>
+  <section class="wrap plan"><h2>${home ? "What you'll do today" : "What you'll do"}</h2><ol class="path">${ROUTE.map((r, i) => { const done = me.seen.includes(r[0]), on = n && n[0] === r[0]; return `<li class="${done ? 'done' : on ? 'on' : ''}"><a href="#${l.id}-${r[0]}"><i class="shot" aria-hidden="true" style="background-image:url(${SHOT[r[0]](l)})">${done ? '<svg class="tick" viewBox="0 0 34 34" fill="currentColor"><path d="M3 18.5C7 20 10 23 12.5 27.5C17 18 23 10 32 4C24 13 18 22 14 32.5C12.5 33 11.5 32.5 11 31.5C9 27 6 23 3 18.5Z"/></svg>' : ''}</i><span><b>${r[1]}</b><small>${PLAN[r[0]](l)}${done ? '<em>, done</em>' : ''}</small></span></a></li>`; }).join('')}</ol></section>
+  <section class="wrap more"><h2>Not in the mood for ${l.style}?</h2><div class="trio">${order.filter(x => x !== l && x !== other).sort((a, b) => learned(a.id) - learned(b.id)).slice(0, 4).map(card).join('')}</div>
   <p style="margin-top:22px"><a class="btn" href="#styles">See all styles</a></p></section>`;
   const start = () => { const p = nextPart(l.id); if (!p) { delete S.L[l.id]; save(); } location.hash = `${l.id}-${p ? p[0] : 'story'}`; };
   $('#start').onclick = () => S.asked ? start() : ask('Start the lesson', start);
@@ -71,7 +72,7 @@ today() { cover(TODAY); },
 styles() {
   view.innerHTML = `<section class="wrap"><h1>Styles</h1><div class="find"><input type="search" id="find-text" placeholder="Search styles" aria-label="Search styles"></div>
   <h2 style="margin-top:32px">Ready to learn</h2><div class="trio all4" id="ready"></div>
-  <h2 style="margin-top:52px">Coming later</h2><p style="margin-top:8px;max-width:56ch">${later} more styles are planned. You can read about them now, and their lessons will follow.</p><div id="list"></div></section>`;
+  <h2 style="margin-top:52px">Coming later</h2><p style="margin-top:8px;max-width:52ch">${later} more. No lessons for these yet, but you can read what each one is.</p><div id="list"></div></section>`;
   const draw = () => { const q = $('#find-text').value.trim().toLowerCase(), hit = STYLES.filter(s => !q || [s.name, s.skill, s.what, s.region].join(' ').toLowerCase().includes(q)), les = hit.map(s => LESSONS.find(l => l.style === s.name)).filter(Boolean), rest = hit.filter(s => !LESSONS.some(l => l.style === s.name));
     $('#ready').innerHTML = (q ? les : LESSONS).map(card).join('') || '<p>No finished lesson matches that yet.</p>';
     $('#list').innerHTML = REGIONS.map(r => { const a = rest.filter(s => s.region === r); return a.length ? `<details class="reg"${q ? ' open' : ''}><summary>${r}<span>${a.length}</span></summary><ul class="all">${a.map(s =>
@@ -82,7 +83,7 @@ sketchbook() {
   const n = IDS.filter(learned).length;
   view.innerHTML = `<section class="wrap"><h1>My work</h1>
   ${S.book.length ? `<div class="book">${S.book.map((b, i) => `<article>${b.img ? `<img src="${esc(b.img)}" alt="Your ${esc(b.style)} piece">` : '<div class="blank">No photo added</div>'}<h3>${esc(b.style)}</h3><p class="small">${esc(b.date)}, ${esc(b.level)}</p><button class="btn" data-i="${i}" style="margin-top:10px">Remove</button></article>`).join('')}</div>`
-  : `<p style="margin:14px 0 24px;max-width:48ch">Finish a lesson and your piece will show up here.</p><a class="btn go" href="#today">Go to today's lesson</a>`}
+  : `<p style="margin:14px 0 24px;max-width:48ch">Nothing on the wall yet. Finish a lesson and hang your first piece.</p><a class="btn go" href="#today">Go to today's lesson</a>`}
   <div class="cols"><div><div class="score">${dial(n / LESSONS.length)}<div><h2>${n} of ${LESSONS.length} skills</h2><p>Skills you learn stay learned, even if you take a break.</p></div></div>
   <ul class="skills">${LESSONS.map(l => `<li><div><b>${l.skill}</b><p class="small">${l.style}</p></div>${learned(l.id) ? '<span class="tag on">Learned</span>' : `<a class="btn" href="#${l.id}">Learn it</a>`}</li>`).join('')}</ul></div>
   <div class="sets"><h2>Settings</h2>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
@@ -101,7 +102,7 @@ const step = {
 story(l) {
   const t = l.story.tryIt, sb = l.story.by || l.by, s = t.s || 1, w = 100 / s;
   view.innerHTML = `<section class="stage led"><div class="lead"><h2>${l.story.title}</h2><p>${l.story.body[0]}</p></div><div class="left"><div class="pic show${t.type === 'spot' ? ' veil' : ''}"><div class="lens" id="lens"><img id="main-pic" src="${l.story.img || l.img}" alt="${esc(l.story.alt || l.alt)}">${t.over ? `<img class="over" id="over" src="${t.over}" alt="">` : ''}${t.type === 'pix' ? '<canvas class="over" id="pix" style="opacity:1"></canvas>' : ''}${t.detail ? `<img class="det" id="det" src="${t.detail}" alt="" style="left:${t.x - w / 2}%;top:${t.y - w / 2}%;width:${w}%">` : ''}</div></div>
-  <div class="note" style="margin-top:14px"><h3>${t.title}</h3><p style="margin-top:6px">${t.ask}</p>
+  <div class="note" style="margin-top:14px"><h3>${t.title.replace(/^Try this: ./, m => m.at(-1).toUpperCase())}</h3><p style="margin-top:6px">${t.ask}</p>
   <input type="range" id="drain" min="0" max="100" value="${t.type === 'spot' ? 100 : 0}" aria-label="${esc(t.ends[0])} to ${esc(t.ends[1])}"><div class="ends"><span>${t.ends[0]}</span><span>${t.ends[1]}</span></div>
   <p id="aha" style="margin-top:10px" aria-live="polite"></p></div></div>
   <div class="text">${l.story.body.slice(1).map(p => `<p>${p}</p>`).join('')}<p class="small">${sb}</p></div>
@@ -179,7 +180,7 @@ finish(l) {
     bs.forEach((b, k) => b.onclick = () => { me.quiz[i] = k; save(); mark(k); UI.buzz(k === q.c ? 12 : 40); }); if (i in me.quiz) mark(me.quiz[i]); });
   nav.next = () => { S.book.unshift({ style: l.style, level: lv().name, date: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), img: photo });
     save(); if (saveFailed) { S.book.shift(); $('#err').textContent = 'This browser has no room left to save it. Remove an older piece from your sketchbook, or save without a photo.'; $('#err').scrollIntoView({ block: 'center' }); return true; }
-    S.L[l.id] = { seen: ROUTE.map(r => r[0]), step: 0, checks: [], quiz: {} }; photo = null; S.last = null; S.rev[l.id] ||= { n: 0, due: today() + 1 }; save(); location.hash = 'sketchbook'; UI.buzz(30); UI.toast(`Saved. You learned: ${l.skill.toLowerCase()}.`); return true; };
+    S.L[l.id] = { seen: ROUTE.map(r => r[0]), step: 0, checks: [], quiz: {} }; photo = null; S.last = null; S.rev[l.id] ||= { n: 0, due: today() + 1 }; save(); location.hash = 'sketchbook'; UI.buzz(30); UI.toast(`It's on your wall. ${l.style}, done.`); return true; };
 }};
 
 const nav = { next: null, back: null };
@@ -199,6 +200,7 @@ function go() {
   if (cur !== w.l) photo = null; cur = w.l;
   if (w.page) lastTab = w.page;
   if (inLesson) { S.last = { id: w.l.id, r: w.r }; save(); }
+  document.documentElement.style.cssText = THEME.vars(w.l?.id || (w.page === 'today' ? TODAY.id : ''));
   document.body.classList.toggle('lesson', inLesson); $('#bar').hidden = $('#foot').hidden = !inLesson;
   document.querySelectorAll('#tabs a[data-tab]').forEach(a => a.dataset.tab === (w.page || lastTab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (inLesson) {

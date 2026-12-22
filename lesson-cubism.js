@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'cubism', style: 'Cubism', skill: 'Seeing in planes', img: 'gris.jpg', pos: '30% 12%',
   alt: 'Portrait of Pablo Picasso by Juan Gris: a seated man broken into grey, blue and brown facets, holding a palette',
   by: 'Juan Gris, Portrait of Pablo Picasso, 1912. Art Institute of Chicago.',
-  pitch: 'Meet the painters who broke the picture apart, then slice up a still life of your own. You will learn to see any object as a set of flat planes.',
+  pitch: "Why paint a bottle from one side when you could paint all of them? Take a still life apart, then put it back together wrong.",
   story: { title: 'More than one view at once', body: [
       'For about 500 years, most European painters showed the world from one fixed spot, like a camera. Around 1908 in Paris, Pablo Picasso and Georges Braque stopped doing that.',
       'They looked at a bottle from the front, the side and above, then put all those views in one picture. Critic Louis Vauxcelles said Braque was turning everything into cubes. As with Impressionism, the insult stuck.'],

@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'post-impressionism', style: 'Post-Impressionism', skill: 'Strokes with direction', img: 'starry.jpg', pos: '55% 35%',
   alt: 'The Starry Night by Vincent van Gogh: a swirling blue night sky with glowing yellow stars over a village and a dark cypress tree',
   by: 'Vincent van Gogh, The Starry Night, 1889. Museum of Modern Art, New York.',
-  pitch: 'Meet the painters who put feeling before accuracy, then paint a night sky that moves. You will learn to make every stroke point somewhere.',
+  pitch: "Van Gogh's sky moves because every stroke is pointing somewhere. You'll learn to aim yours.",
   story: { title: 'He called it a failure', body: [
       'In June 1889 Vincent van Gogh was a patient at a hospital in Saint-Rémy, in the south of France. He looked out of his window before sunrise, then painted the sky from memory in the daytime.',
       'He changed what he saw. The village is invented, and the moon that week was not a crescent. Months later he told a friend the picture was a failure. Today it is one of the best-known paintings in the world.'],

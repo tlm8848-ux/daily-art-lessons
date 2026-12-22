@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'pop-art', style: 'Pop art', skill: 'Repeating an icon', img: 'pop.jpg', pos: '35% 50%',
   alt: 'Six drink cans in a grid, each in different loud colors with dots behind',
   by: "Picture made for this lesson. The famous Pop paintings are still in copyright, so you will find links to them in the next step.",
-  pitch: 'Meet the artists who put supermarket shelves in museums, then turn an everyday thing into an icon. You will learn how repetition and color change what we see.',
+  pitch: "Open a kitchen cupboard and pick the most boring thing in it. You're going to draw it four times, in colors nobody asked for.",
   story: { title: 'Is a soup can art?', body: [
       'In July 1962 a gallery in Los Angeles showed 32 paintings by Andy Warhol. Each was a can of Campbell\'s soup, one for every flavor. Some visitors laughed.',
       'Pop artists looked at what was really around them: ads, comics, packaging and movie stars. They asked why a bowl of fruit should be art and a can of soup should not.'],

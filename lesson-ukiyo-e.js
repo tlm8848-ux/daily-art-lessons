@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'ukiyo-e', style: 'Ukiyo-e', skill: 'Line and flat shape', img: 'wave.jpg', pos: '30% 50%',
   alt: 'The Great Wave by Katsushika Hokusai: a huge clawed blue wave about to break over narrow boats, with a tiny Mount Fuji behind',
   by: 'Katsushika Hokusai, The Great Wave off Kanagawa, 1831.',
-  pitch: 'Meet the Japanese woodblock print, see how it works, then make your own great wave. You will learn to say a lot with one clean line and a few flat colors.',
+  pitch: "A wave with claws, three boats and a very small Mount Fuji. Hokusai got all that from outlines and a few flat colors. Now you try.",
   story: { title: 'Art for everyone in town', body: [
       'Ukiyo-e means "pictures of the floating world". These prints were made in large numbers for ordinary city people, not only for the rich.',
       'Hokusai was about 71 when he designed this one. An artist drew it, a carver cut the wooden blocks, a printer inked them and a publisher sold the result. Around 8,000 copies may have been printed.'],

@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'pixel-art', style: 'Pixel art', skill: 'Working in a tiny grid', img: 'pixel-scene.png', pos: '65% 50%',
   alt: 'Pixel art scene: a cabin by a lake at sunset with mountains, pine trees and stars',
   by: 'Lake at sunset, made for this lesson with 25 colors.',
-  pitch: 'Meet the art born from old computer screens, then build a magic potion one square at a time. You will learn to make every single mark count.',
+  pitch: "You get 32 squares across, 32 down and a handful of colors. Make a potion bottle that still looks like glass.",
   story: { img: 'wave.jpg', alt: 'The Great Wave by Hokusai, shown in large pixels', title: 'Making a lot from very little', by: 'Katsushika Hokusai, The Great Wave off Kanagawa, 1831, turned into pixels by this app.', body: [
       'Early computers could show only a few large dots and a handful of colors. Game artists had to make a hero, a monster or a spaceship out of almost nothing.',
       'Today a phone can show millions of colors, and people still choose to work this way. With so few squares, each one is a decision. That makes it one of the best ways to learn about shape and color.'],

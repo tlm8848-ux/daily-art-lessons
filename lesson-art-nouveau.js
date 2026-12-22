@@ -2,7 +2,7 @@ LESSONS.push({
   id: 'art-nouveau', style: 'Art Nouveau', skill: 'The whiplash curve', img: 'mucha.jpg', pos: '50% 22%',
   alt: 'Poster by Alphonse Mucha: a woman with flowers in her hair sits in front of a circle of pink blossoms',
   by: 'Alphonse Mucha, poster for the printer F. Champenois, 1897.',
-  pitch: 'Meet the style that made everything grow like a plant, then design a flower poster. You will learn to draw one long, living curve.',
+  pitch: "Paris, the 1890s. Lamps, chairs and posters all start growing like weeds. It comes down to one line that curls and snaps back.",
   story: { title: 'New art for a new century', body: [
       'In the 1890s many designers were tired of copying old styles. They looked at stems, vines, hair and smoke, and drew long curves that snap back at the end like a whip.',
       'They used that line on everything: posters, lamps, chairs, jewelry and whole houses. Alphonse Mucha, a Czech artist in Paris, became its star after one theater poster for the actress Sarah Bernhardt.'],
