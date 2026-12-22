@@ -1,4 +1,4 @@
-# Easel: daily art lessons
+# Daybrush: daily art lessons
 
 Learn one art style a day: where it came from, then how to make it yourself. For all skill levels.
 
