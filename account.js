@@ -2,7 +2,7 @@
 // Everything still works signed out. localStorage is the working copy; sync() matches it to the account.
 // The key below is meant to be public. The database's own rules decide who can read what.
 const Account = (() => {
-  const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 1;
+  const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 2;
   const MAIL = true; // Supabase sends email through Resend as noreply@daybrush.art; false makes "forgot password" take a message instead
   let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {};
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
@@ -136,7 +136,7 @@ const Account = (() => {
   const emailBox = () => field('email', 'Email', 'email', 'username', { value: typed.email || '', more: 'autocapitalize="none" spellcheck="false"' });
   const nameBox = value => field('name', 'Name <span class="small">(optional)</span>', 'text', 'name', { value, more: 'maxlength="40"' });
   const born = () => { const one = (n, label, auto, len) => `<label>${label}<input name="${n}" inputmode="numeric" autocomplete="${auto}" maxlength="${len}" aria-describedby="e-born"></label>`;
-    return `<fieldset class="field born"><legend>Date of birth</legend><span class="small">Accounts are for people 13 and older. We check the date, but we don't keep it.</span><div>${one('bm', 'Month', 'bday-month', 2)}${one('bd', 'Day', 'bday-day', 2)}${one('by', 'Year', 'bday-year', 4)}</div><p class="bad" id="e-born" role="alert"></p></fieldset>`; };
+    return `<fieldset class="field born"><legend>Date of birth</legend><span class="small">We use this to check your age. The date stays on your device.</span><div>${one('bm', 'Month', 'bday-month', 2)}${one('bd', 'Day', 'bday-day', 2)}${one('by', 'Year', 'bday-year', 4)}</div><p class="bad" id="e-born" role="alert"></p></fieldset>`; };
 
   // a wrong letter in the email would lock someone out for good, so the usual slips get a second look
   const SLIPS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gnail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'iclod.com': 'icloud.com', 'icloud.con': 'icloud.com', 'icoud.com': 'icloud.com' };
@@ -188,7 +188,7 @@ const Account = (() => {
     }
     if (user && mode === 'name') {
       wrap(S.name ? 'Change your name' : 'Add your name', `<p class="sum">It goes on your sketchbook. Nobody else using Daybrush sees it.</p><form>${nameBox(S.name || '')}${go}Save</button></form>${other('in', 'Cancel')}`);
-      return form(async d => { const name = d.get('name').trim(); await ok(db.from('profiles').update({ name: name || null }).eq('id', user.id)); S.name = name; app.save(true); turn('in'); UI.toast(name ? 'Your name is saved.' : 'Your name is removed.'); });
+      return form(async d => { const name = d.get('name').trim(); await ok(db.from('profiles').update({ name: name || null }).eq('id', user.id)); if (user.user_metadata?.name) await ok(db.auth.updateUser({ data: { name: null } })); S.name = name; app.save(true); turn('in'); UI.toast(name ? 'Your name is saved.' : 'Your name is removed.'); });
     }
     if (user) {
       wrap(S.name ? esc(S.name) : 'Account', `<p class="sum">${email}</p><p id="kept">${line()}</p><div class="tools">${other('name', S.name ? 'Change name' : 'Add your name')}${other('reset', 'Change password')}<button class="quiet" id="out">Sign out</button></div><p id="err" role="alert"></p>
