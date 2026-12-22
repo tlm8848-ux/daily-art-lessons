@@ -66,7 +66,7 @@ today() { cover(TODAY); },
 sketchbook() {
   const months = []; for (let n = S.from; n <= TODAY; n++) { const m = say(n, { month: 'long', year: 'numeric' }); if (months[0]?.m !== m) months.unshift({ m, days: [] }); months[0].days.push(n); }
   const total = TODAY - S.from + 1, full = months.flatMap(m => m.days).filter(piece).length, loose = S.book.filter(b => b.day === undefined);
-  view.innerHTML = `<section class="page"><h1>Sketchbook</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p><p class="small" id="kept">${Account.line()}</p>
+  view.innerHTML = `<section class="page"><h1>${Account.title()}</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p><p class="small" id="kept">${Account.line()}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
   <p class="on"><a class="quiet" href="#past">Past lessons</a></p>
@@ -97,7 +97,7 @@ function show(b) {
     $('#shut').onclick = () => box.close();
     box.querySelector('input').onchange = async e => { const f = e.target.files[0], was = b.img; if (!f) return; try { b.img = await readPhoto(f); save(); if (saveFailed) { b.img = was; save(); $('#err').textContent = 'This browser has no room left for that photo.'; } else paint(); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } };
     $('#drop-it').onclick = () => { const i = S.book.indexOf(b); S.book.splice(i, 1); save(); box.close(); UI.buzz(); UI.toast(`${b.style} removed.`, 'Undo', () => { S.book.splice(i, 0, b); save(); if (read().page === 'sketchbook') P.sketchbook(); }); }; };
-  paint(); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
+  paint(); Account.photo(b).then(big => { const i = box.querySelector('.held img'); if (big && i && i.src === b.img) i.src = big; }); box.onclose = () => { if (read().page === 'sketchbook') P.sketchbook(); }; box.showModal();
 }
 
 const step = {

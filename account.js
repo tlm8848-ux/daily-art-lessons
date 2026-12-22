@@ -3,14 +3,36 @@
 // The key below is meant to be public. The database's own rules decide who can read what.
 const Account = (() => {
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 1;
-  const HELP = 'https://github.com/tlm8848-ux/daily-art-lessons/issues';
-  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', signedAt = 0;
+  const MAIL = false; // turn on once Supabase can send email to anyone; until then "forgot password" takes a message instead
+  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {};
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isData = s => !!s && s.startsWith('data:'), piece = d => app.S.book.find(b => b.day === d);
   const unsaved = () => app.S.book.filter(b => b.day >= 0 && (!b.saved || isData(b.img))).length;
   const sub = () => !!app?.S.sub && new Date(app.S.sub) > new Date();
   const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
+
+  // photos: the sketchbook shows small copies and the full one is fetched when a piece is opened.
+  // Each is downloaded once per device and then kept in the browser's cache, under the time it was last changed.
+  const SHELF = 'daybrush-photos', key = (id, b, big) => `${location.origin}${location.pathname}photo/${id}/${b.day}-${b.at || 0}${big ? '' : '-s'}`;
+  const recall = async k => { try { const r = await (await caches.open(SHELF)).match(k); return r && await r.blob(); } catch {} };
+  const stash = async (k, blob) => { try { await (await caches.open(SHELF)).put(k, new Response(blob)); } catch {} };
+  const shrink = async blob => { const p = await createImageBitmap(blob), k = Math.min(1, 360 / Math.min(p.width, p.height)), c = document.createElement('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k);
+    c.getContext('2d').drawImage(p, 0, 0, c.width, c.height); return new Promise(yes => c.toBlob(yes, 'image/jpeg', .78)); };
+  const file = (id, b, big) => `${id}/${b.day}${big || !b.at ? '' : '-s'}.jpg`; // photos from before small copies have no time and one file
+  async function fetchPhoto(id, b, big) {
+    const k = key(id, b, big), path = file(id, b, big), nonce = b.at || 0; let blob = await recall(k);
+    if (!blob && db && user?.id === id) { blob = await ok(db.storage.from('pieces').download(path, { cacheNonce: nonce })); await stash(k, blob); }
+    return blob && app.S.uid === id ? URL.createObjectURL(blob) : null;
+  }
+  let hanging = null;
+  const photos = () => hanging ||= (async () => {
+    const id = app.S.uid, todo = app.S.book.filter(b => b.day >= 0 && b.cloud && !b.img).sort((a, b) => b.day - a.day);
+    await Promise.all(Array.from({ length: 5 }, async () => { for (let b; b = todo.shift();) try { const at = b.at, url = await fetchPhoto(id, b);
+      if (url && !b.img && b.at === at) { b.img = url; const i = $(`[data-day="${b.day}"] i`); if (i) i.outerHTML = `<img src="${url}" alt="">`; } } catch {} }));
+  })().finally(() => { hanging = null; });
+  // the full-size picture for one opened piece, or nothing if it's already here
+  const photo = async b => { if (!b.cloud || !app.S.uid || isData(b.img)) return null; try { return await fetchPhoto(app.S.uid, b, true); } catch { return null; } };
 
   // the Supabase library is only fetched when someone has an account or opens the account page
   const load = () => loading ||= new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'supabase.js'; s.onload = yes; s.onerror = no; document.head.append(s); }).then(() => {
@@ -40,129 +62,180 @@ const Account = (() => {
     if (running) { again = true; return running; }
     clearTimeout(timer); set('saving');
     return running = (async () => { do { again = false; await match(user.id); } while (again && user); })()
-      .then(() => set('saved'), e => { console.warn('Daybrush sync:', e?.message || e); set(user ? 'failed' : app.S.uid ? 'out' : ''); if (user) touch(again ? 1000 : 60000); again = false; }).finally(() => { running = null; });
+      .then(() => { set('saved'); photos(); }, e => { console.warn('Daybrush sync:', e?.message || e); set(user ? 'failed' : app.S.uid ? 'out' : ''); if (user) touch(again ? 1000 : 60000); again = false; }).finally(() => { running = null; });
   }
 
   async function match(id) {
-    const S = app.S, path = d => `${id}/${d}.jpg`, before = JSON.stringify([S.book, S.from, S.sub]);
+    const S = app.S, before = JSON.stringify([S.book, S.from, S.sub, S.name]);
     const still = () => { if (user?.id !== id) throw new Error('signed out'); };
-    const rows = []; for (let i = 0; ; i += 1000) { const r = await ok(db.from('pieces').select('day,style,level,has_photo').order('day').range(i, i + 999)); rows.push(...r); if (r.length < 1000) break; }
-    const [me, pass] = await Promise.all([ok(db.from('profiles').select('level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at').maybeSingle())]);
+    const rows = []; for (let i = 0; ; i += 1000) { const r = await ok(db.from('pieces').select('day,style,level,has_photo,photo_at').order('day').range(i, i + 999)); rows.push(...r); if (r.length < 1000) break; }
+    const [me, pass] = await Promise.all([ok(db.from('profiles').select('name,level,materials,first_day').maybeSingle()), ok(db.from('subscriptions').select('status,expires_at').maybeSingle())]);
     still(); if (!me) { await leave(); redraw(); UI.toast('This account was deleted, so its pages are gone from this device too.'); throw new Error('account gone'); }
-    const known = S.cloud ||= {}, there = new Set(rows.map(r => r.day));
+    const known = S.cloud ||= {}, there = new Map(rows.map(r => [r.day, r]));
 
     // from the account to this device
     for (const r of rows) {
       const b = piece(r.day);
-      if (!b) { if (!known[r.day]) S.book.push({ day: r.day, style: r.style, level: r.level, date: app.date(r.day), img: null, cloud: r.has_photo, saved: true }); }
-      else if (b.saved && !isData(b.img) || !known[r.day] && r.has_photo && !b.img) Object.assign(b, { style: r.style, level: r.level, cloud: r.has_photo, saved: true });
+      if (!b) { if (!known[r.day]) S.book.push({ day: r.day, style: r.style, level: r.level, date: app.date(r.day), img: null, cloud: r.has_photo, at: r.photo_at, saved: true }); }
+      else if (b.saved && !isData(b.img) || !known[r.day] && r.has_photo && !b.img) { if (!r.has_photo || b.at !== undefined && b.at !== r.photo_at) b.img = null; Object.assign(b, { style: r.style, level: r.level, cloud: r.has_photo, at: r.photo_at, saved: true }); }
       known[r.day] = 1;
     }
     for (const d of Object.keys(known).map(Number)) if (!there.has(d)) { const b = piece(d); if (b?.saved && !isData(b.img)) S.book.splice(S.book.indexOf(b), 1); delete known[d]; }
     for (const b of S.book) if (b.saved && !there.has(b.day)) b.saved = false;
     S.book.sort((a, b) => (b.day ?? -1) - (a.day ?? -1));
     if (me.level && (!S.prof || S.prof === S.level + '|' + S.mat)) { S.level = me.level; S.mat = me.materials || S.mat; S.asked = true; }
-    S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; app.save(true);
+    S.name = me.name || ''; S.from = Math.min(S.from, me.first_day); S.sub = pass && pass.status !== 'expired' ? pass.expires_at : null; app.save(true);
 
     // from this device to the account
     let trouble = null;
     for (const b of S.book.filter(b => b.day >= 0 && (!b.saved || isData(b.img)))) try {
       const img = b.img, fresh = isData(img), blob = fresh && await (await fetch(img)).blob();
-      if (fresh) await ok(db.storage.from('pieces').upload(path(b.day), blob, { upsert: true, contentType: 'image/jpeg' }));
-      await ok(db.from('pieces').upsert({ user_id: id, day: b.day, style: b.style, level: b.level, has_photo: fresh || !!b.cloud })); still();
-      known[b.day] = 1; if (b.img === img) { b.saved = true; b.cloud = fresh || !!b.cloud; if (fresh) b.img = URL.createObjectURL(blob); }
+      const at = fresh ? Date.now() : b.at ?? there.get(b.day)?.photo_at ?? 0, now = { day: b.day, at };
+      if (fresh) { const small = await shrink(blob), put = (big, data) => ok(db.storage.from('pieces').upload(file(id, now, big), data, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' }));
+        await Promise.all([put(true, blob), put(false, small)]); await stash(key(id, now, true), blob); await stash(key(id, now), small); }
+      await ok(db.from('pieces').upsert({ user_id: id, day: b.day, style: b.style, level: b.level, has_photo: fresh || !!b.cloud, photo_at: at })); still();
+      known[b.day] = 1; if (b.img === img) { b.saved = true; b.cloud = fresh || !!b.cloud; b.at = at; if (fresh) b.img = URL.createObjectURL(blob); }
       app.save(true);
     } catch (e) { still(); trouble = e; }
     for (const d of Object.keys(known).map(Number)) {
       if (piece(d)) { removed.delete(d); continue; }
       if (!removed.has(d)) removed.set(d, Date.now());
       if (Date.now() - removed.get(d) < 8000) { touch(8500); continue; }
-      await ok(db.storage.from('pieces').remove([path(d)])); await ok(db.from('pieces').delete().eq('day', d)); still(); delete known[d]; removed.delete(d);
+      await ok(db.storage.from('pieces').remove([`${id}/${d}.jpg`, `${id}/${d}-s.jpg`])); await ok(db.from('pieces').delete().eq('day', d)); still(); delete known[d]; removed.delete(d);
     }
     const mine = { level: S.asked ? S.level : null, materials: S.asked ? S.mat : null, first_day: S.from };
     if (mine.level !== me.level || mine.materials !== me.materials || mine.first_day !== me.first_day) await ok(db.from('profiles').update(mine).eq('id', id));
     still(); if (S.asked) S.prof = S.level + '|' + S.mat;
 
-    // photos are private, so each one needs a link that runs out after a day
-    const old = Date.now() - signedAt > 72e6, need = S.book.filter(b => b.day >= 0 && b.cloud && (!b.img || old && b.img.startsWith('https:')));
-    if (need.length) { const links = await ok(db.storage.from('pieces').createSignedUrls(need.map(b => path(b.day)), 86400)); still(); need.forEach((b, i) => { if (!isData(b.img) && links[i].signedUrl) b.img = links[i].signedUrl; }); signedAt = Date.now(); }
-    app.save(true); if (JSON.stringify([S.book, S.from, S.sub]) !== before) app.redraw();
+    app.save(true); if (JSON.stringify([S.book, S.from, S.sub, S.name]) !== before) app.redraw();
     if (trouble) throw trouble;
   }
 
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-    for (const k of ['uid', 'prof', 'cloud', 'sub']) delete S[k]; removed.clear(); state = ''; app.save(true); badge();
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'name']) delete S[k]; removed.clear(); try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
-  const plain = e => { const m = e?.message || '';
-    if (/invalid login/i.test(m)) return "That email and password don't match.";
-    if (/already registered/i.test(m)) return 'That email already has an account. Sign in instead.';
-    if (/not confirmed/i.test(m)) return 'Open the link in the email we sent you first, then sign in.';
-    if (/invalid.*email|email.*invalid|validate email/i.test(m)) return "That email address doesn't look right.";
-    if (/same_password|different from the old/i.test(m + e?.code)) return 'Pick a password you were not already using.';
-    if (/password/i.test(m)) return 'Pick a longer password, at least 8 characters.';
-    if (/not authorized|sending|email rate/i.test(m)) return "We can't send that email right now. Please try again later.";
-    if (/rate limit|too many/i.test(m) || e?.status === 429) return 'Too many tries. Wait a minute, then try again.';
-    return "We couldn't reach your account. Check your connection and try again."; };
-  const field = (name, label, type, auto, more = '') => `<label class="field">${label}<input name="${name}" type="${type}" autocomplete="${auto}" required ${more}></label>`;
-  const old13 = born => { const [y, m, d] = born.split('-').map(Number), n = new Date(); return new Date(y + 13, m - 1, d) <= n; };
+  // what went wrong, in plain words, and which box it's about
+  const plain = e => { const m = e?.message || '', at = (field, say, then) => ({ field, say, then });
+    if (/invalid login/i.test(m)) return at('password', "That email and password don't match. Check both and try again.");
+    if (/already registered/i.test(m)) return at('email', 'That email already has an account.', 'in');
+    if (/not confirmed/i.test(m)) return at('', 'Open the link in the email we sent you first, then sign in.');
+    if (/invalid.*email|email.*invalid|validate email/i.test(m)) return at('email', "That email address doesn't look right.");
+    if (/same_password|different from the old/i.test(m + e?.code)) return at('password', "That's the password you already have. Pick a new one.");
+    if (/password/i.test(m)) return at('password', 'Pick a longer password, at least 8 characters.');
+    if (/not authorized|sending|email rate/i.test(m)) return at('', "We can't send that email right now. Please try again later.");
+    if (/rate limit|too many/i.test(m) || e?.status === 429) return at('', 'Too many tries. Wait a few minutes, then try again.');
+    return at('', "We couldn't reach your account. Check your connection and try again."); };
+
+  const field = (name, label, type, auto, { hint = '', more = '', value = '' } = {}) => `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<span class="small" id="h-${name}">${hint}</span>` : ''}
+    <span class="in"><input id="f-${name}" name="${name}" type="${type}" autocomplete="${auto}" aria-describedby="${hint ? `h-${name} ` : ''}e-${name}" value="${esc(value)}" ${more}>${type === 'password' ? `<button type="button" class="peek" aria-label="Show password">Show</button>` : ''}</span><p class="bad" id="e-${name}" role="alert"></p></div>`;
+  const emailBox = () => field('email', 'Email', 'email', 'username', { value: typed.email || '', more: 'autocapitalize="none" spellcheck="false"' });
+  const nameBox = value => field('name', 'Name <span class="small">(optional)</span>', 'text', 'name', { value, more: 'maxlength="40"' });
+  const born = () => { const one = (n, label, auto, len) => `<label>${label}<input name="${n}" inputmode="numeric" autocomplete="${auto}" maxlength="${len}" aria-describedby="e-born"></label>`;
+    return `<fieldset class="field born"><legend>Date of birth</legend><span class="small">Accounts are for people 13 and older. We check the date, but we don't keep it.</span><div>${one('bm', 'Month', 'bday-month', 2)}${one('bd', 'Day', 'bday-day', 2)}${one('by', 'Year', 'bday-year', 4)}</div><p class="bad" id="e-born" role="alert"></p></fieldset>`; };
+
+  // a wrong letter in the email would lock someone out for good, so the usual slips get a second look
+  const SLIPS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gnail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'iclod.com': 'icloud.com', 'icloud.con': 'icloud.com', 'icoud.com': 'icloud.com' };
+  let slipped = '';
+  const checks = {
+    email(v, f, last) { if (!v) return 'Enter your email address.'; if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return 'Enter the whole address, like name@example.com.';
+      const [who, host] = v.toLowerCase().split('@'); if (mode === 'new' && SLIPS[host] && slipped !== v) { if (last) slipped = v; return `Did you mean ${who}@${SLIPS[host]}? If yours is right, press the button again.`; } },
+    password: v => !v ? 'Enter your password.' : mode !== 'in' && v.length < 8 ? 'Use at least 8 characters.' : '',
+    message: v => v ? '' : 'Tell us what you need help with.',
+    agree: (v, f) => f.elements.agree.checked ? '' : 'Tick the box to agree first.',
+    born(v, f) { const [m, d, y] = ['bm', 'bd', 'by'].map(n => +f.elements[n].value), t = new Date(y, m - 1, d); return m && d && y > 1900 && t.getMonth() === m - 1 && t.getDate() === d && t < new Date() ? '' : 'Enter your date of birth, like 3 / 27 / 2001.'; },
+  };
+  const title = () => app.S.uid && app.S.name ? `${esc(app.S.name)}’s sketchbook` : 'Sketchbook';
 
   function page() {
-    const view = $('#view'), S = app.S, email = esc(user?.email || '');
-    const wrap = (title, body) => { view.innerHTML = `<section class="page acct"><h1>${title}</h1>${body}<p class="foot"><a class="quiet" href="#sketchbook">Back to your sketchbook</a><br><a class="quiet" href="terms.html">Terms</a><a class="quiet" href="privacy.html">Privacy</a><a class="quiet" href="${HELP}" target="_blank" rel="noopener">Help</a></p></section>`; };
+    const view = $('#view'), S = app.S, email = esc(user?.email || ''), asked = mode;
+    // what's already typed survives a refresh of this page
+    const old = $('.acct')?.dataset.for === asked ? [...document.querySelectorAll('.acct input, .acct textarea')].map(i => [i.name, i.type === 'checkbox' ? i.checked : i.value]) : [];
+    const other = (m, t) => `<button class="quiet" type="button" data-mode="${m}">${t}</button>`;
+    const wrap = (head, body) => { view.innerHTML = `<section class="page acct" data-for="${asked}"><h1>${head}</h1>${body}<p class="foot"><a class="quiet" href="#sketchbook">Back to your sketchbook</a><br><a class="quiet" href="terms.html">Terms</a><a class="quiet" href="privacy.html">Privacy</a>${asked === 'help' ? '' : other('help', 'Help')}</p></section>`;
+      for (const [n, v] of old) { const i = view.querySelector(`[name="${n}"]`); if (i) i.type === 'checkbox' ? i.checked = v : i.value = v || i.value; }
+      view.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => turn(b.dataset.mode));
+      view.querySelectorAll('.peek').forEach(b => b.onclick = () => { const i = b.previousElementSibling, on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); }); };
+    const turn = m => { mode = m; page(); scrollTo(0, 0); };
     const err = t => { const p = $('#err'); if (p) p.textContent = t; };
-    const form = fn => { const f = $('.acct form'); f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('.go'), was = b.textContent; err(''); b.disabled = true; b.textContent = 'One moment…';
-      try { await load(); await fn(new FormData(f)); } catch (x) { err(x.say || plain(x)); } b.disabled = false; b.textContent = was; }; };
-    const swap = () => view.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; page(); scrollTo(0, 0); });
+    const form = fn => { const f = $('.acct form'), send = f.querySelector('.go'); f.noValidate = true;
+      const names = [...f.querySelectorAll('.bad')].map(p => p.id.slice(2)), value = n => (f.elements[n]?.value || '').trim();
+      const mark = (n, t) => { const p = $('#e-' + n); p.textContent = t || ''; p.closest('.field').querySelectorAll('input,textarea').forEach(i => t ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')); };
+      const look = (n, last) => { const t = checks[n]?.(n === 'password' ? f.elements[n].value : value(n), f, last); mark(n, t); return !t; };
+      const keepTyped = () => { for (const n of ['email', 'name']) if (f.elements[n]) typed[n] = value(n); };
+      f.addEventListener('input', e => { keepTyped(); const p = e.target.closest('.field')?.querySelector('.bad'); if (p?.textContent) mark(p.id.slice(2)); });
+      f.addEventListener('change', e => { const n = e.target.name; if (['email', 'password'].includes(n) && e.target.value) look(n); });
+      f.onsubmit = async e => { e.preventDefault(); if (send.disabled) return; err(''); keepTyped();
+        const wrong = names.filter(n => !look(n, true)); if (wrong.length) { $('#e-' + wrong[0]).closest('.field').querySelector('input,textarea').focus(); return; }
+        const was = send.textContent; send.disabled = true; send.textContent = 'One moment…';
+        try { await load(); await fn(new FormData(f)); } catch (x) { const { field: at, say, then } = x.say ? x : plain(x);
+          if (at && names.includes(at)) { mark(at, say); if (then) { $('#e-' + at).insertAdjacentHTML('beforeend', ` ${other(then, 'Sign in')}`); $('#e-' + at + ' button').onclick = () => turn(then); } f.elements[at].focus(); } else err(say); }
+        send.disabled = false; send.textContent = was; }; };
+    const go = '<p id="err" role="alert"></p><button class="btn go">';
 
+    if (mode === 'help') {
+      wrap('Help', `<p class="sum">Tell us what's wrong and we'll write back by email.</p><form>${field('email', 'Email', 'email', 'email', { value: user?.email || typed.email || '' })}<div class="field"><label for="f-message">Message</label><textarea id="f-message" name="message" rows="5" maxlength="2000" aria-describedby="e-message"></textarea><p class="bad" id="e-message" role="alert"></p></div>${go}Send</button></form>${user ? other('in', 'Back to your account') : other('in', 'Back to sign in')}`);
+      return form(async d => { await ok(db.rpc('ask_for_help', { p_email: d.get('email').trim(), p_topic: 'other', p_message: d.get('message') })); turn('thanks'); });
+    }
+    if (mode === 'thanks') { wrap('Message sent', `<p class="sum">Thank you. We'll answer by email.</p>`); mode = 'in'; return; }
     if (user && mode === 'reset') {
-      wrap('Choose a new password', `<form>${field('password', 'New password', 'password', 'new-password', 'minlength="8"')}<p id="err" role="alert"></p><button class="btn go">Save password</button></form><button class="quiet" data-mode="in">Cancel</button>`);
-      form(async d => { await ok(db.auth.updateUser({ password: d.get('password') })); mode = 'in'; page(); UI.toast('Your new password is saved.'); }); return swap();
+      wrap('Choose a new password', `<form><input type="email" autocomplete="username" value="${email}" hidden>${field('password', 'New password', 'password', 'new-password', { hint: 'At least 8 characters.' })}${go}Save password</button></form>${other('in', 'Cancel')}`);
+      return form(async d => { await ok(db.auth.updateUser({ password: d.get('password') })); turn('in'); UI.toast('Your new password is saved.'); });
+    }
+    if (user && mode === 'name') {
+      wrap(S.name ? 'Change your name' : 'Add your name', `<p class="sum">It goes on your sketchbook. Nobody else using Daybrush sees it.</p><form>${nameBox(S.name || '')}${go}Save</button></form>${other('in', 'Cancel')}`);
+      return form(async d => { const name = d.get('name').trim(); await ok(db.from('profiles').update({ name: name || null }).eq('id', user.id)); S.name = name; app.save(true); turn('in'); UI.toast(name ? 'Your name is saved.' : 'Your name is removed.'); });
     }
     if (user) {
-      wrap('Account', `<p class="sum">${email}</p><p id="kept">${line()}</p><div class="tools"><button class="btn" id="out">Sign out</button><button class="btn" data-mode="reset">Change password</button></div><p id="err" role="alert"></p>
+      wrap(S.name ? esc(S.name) : 'Account', `<p class="sum">${email}</p><p id="kept">${line()}</p><div class="tools">${other('name', S.name ? 'Change name' : 'Add your name')}${other('reset', 'Change password')}<button class="quiet" id="out">Sign out</button></div><p id="err" role="alert"></p>
         <details class="extra"><summary>Delete account</summary><p>This removes your account, your sketchbook and every photo in it, here and on your other devices. It can't be undone.</p><button class="btn" id="erase">Delete my account</button></details>`);
-      let sure = false; swap(); $('#kept a')?.remove();
+      let sure = false; $('#kept a')?.remove();
       $('#out').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'One moment…'; await sync(); const n = unsaved(); b.disabled = false; b.textContent = 'Sign out';
         if (n && !sure) { sure = true; b.textContent = 'Sign out anyway'; return err(`${n === 1 ? "One page isn't" : `${n} pages aren't`} saved to your account yet, and signing out would remove ${n === 1 ? 'it' : 'them'} from this device.`); }
-        await leave(); location.hash = 'sketchbook'; UI.toast("You're signed out."); };
+        await leave(); location.hash = 'sketchbook'; UI.toast("You're signed out. Your sketchbook is safe in your account."); };
       $('#erase').onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, delete everything'; return; }
         b.disabled = true; b.textContent = 'Deleting…'; err(''); clearTimeout(timer); await running;
         try { const id = user.id, box = db.storage.from('pieces'); for (;;) { const files = await ok(box.list(id, { limit: 100 })); if (!files.length) break; const gone = await ok(box.remove(files.map(f => `${id}/${f.name}`))); if (!gone.length) throw new Error('photos not removed'); }
-          await ok(db.rpc('delete_my_account')); await leave(); mode = 'new'; location.hash = 'sketchbook'; UI.toast('Your account and everything in it is deleted.'); }
-        catch (x) { b.disabled = false; b.textContent = 'Try again'; err("That didn't go through, so your account is still here. " + plain(x)); } };
+          await ok(db.rpc('delete_my_account')); await leave(); mode = 'new'; typed = {}; location.hash = 'sketchbook'; UI.toast('Your account and everything in it is deleted.'); }
+        catch (x) { b.disabled = false; b.textContent = 'Try again'; err("That didn't go through, so your account is still here. " + plain(x).say); } };
       return;
     }
-    const other = (m, t) => `<button class="quiet" data-mode="${m}">${t}</button>`;
     if (mode === 'sent') { wrap('Check your email', '<p class="sum">We sent you a link. Open it on this device to finish.</p>'); mode = 'in'; return; }
+    if (mode === 'asked') { wrap('We have your address', '<p class="sum">We\'ll email you a link to choose a new password. Your sketchbook is safe until then, and you can keep doing the daily lesson without signing in.</p><a class="btn go" href="#today">Today\'s lesson</a>'); mode = 'in'; return; }
     if (mode === 'forgot') {
-      wrap('Forgot your password?', `<p class="sum">We'll email you a link to choose a new one.</p><form>${field('email', 'Email', 'email', 'email')}<p id="err" role="alert"></p><button class="btn go">Send the link</button></form>${other('in', 'Back to sign in')}`);
-      form(async d => { await ok(db.auth.resetPasswordForEmail(d.get('email').trim(), { redirectTo: location.origin + location.pathname })); mode = 'sent'; page(); }); return swap();
+      wrap('Forgot your password?', MAIL ? `<p class="sum">We'll email you a link to choose a new one.</p><form>${emailBox()}${go}Send the link</button></form>${other('in', 'Back to sign in')}`
+        : `<p class="sum">Still signed in on another phone or computer? Open Account there and choose Change password.</p><p>If not, leave your email. Reset links aren't automatic yet, so it can take a while, but we'll send you one. Your sketchbook stays safe in the meantime.</p><form>${emailBox()}${go}Ask for a link</button></form>${other('in', 'Back to sign in')}`);
+      return form(async d => { const to = d.get('email').trim();
+        if (MAIL) { await ok(db.auth.resetPasswordForEmail(to, { redirectTo: location.origin + location.pathname })); turn('sent'); } else { await ok(db.rpc('ask_for_help', { p_email: to, p_topic: 'password' })); turn('asked'); } });
     }
-    if (mode === 'in' || S.uid) {
-      wrap('Sign in', `${S.uid ? '' : `<p class="swap">New here? ${other('new', 'Create an account')}</p>`}<form>${field('email', 'Email', 'email', 'username')}${field('password', 'Password', 'password', 'current-password')}<p id="err" role="alert"></p><button class="btn go">Sign in</button></form>${other('forgot', 'Forgot your password?')}`);
-      form(async d => { await ok(db.auth.signInWithPassword({ email: d.get('email').trim(), password: d.get('password') })); location.hash = 'sketchbook'; }); return swap();
+    if (mode !== 'new') mode = 'in';
+    const loose = S.uid ? unsaved() : 0;
+    if (mode === 'in' || S.uid && asked !== 'new') {
+      wrap('Sign in', `${S.uid ? `<p class="sum">You were signed out. Your pages are still here, and signing in saves them again.</p>` : ''}<p class="swap">New here? ${other('new', 'Create an account')}</p><form>${emailBox()}${field('password', 'Password', 'password', 'current-password')}${go}Sign in</button></form>${other('forgot', 'Forgot your password?')}`);
+      return form(async d => { await ok(db.auth.signInWithPassword({ email: d.get('email').trim(), password: d.get('password') })); typed = {}; location.hash = 'sketchbook'; UI.toast("You're signed in."); });
     }
-    wrap('Create an account', `<p class="sum">Your sketchbook gets saved to your account, so you can open it on any phone or computer. It's free, and every day's lesson is open without one.</p><p class="swap">Already have an account? ${other('in', 'Sign in')}</p>
-      <form>${field('email', 'Email', 'email', 'username')}${field('password', 'Password, at least 8 characters', 'password', 'new-password', 'minlength="8"')}${field('born', 'Date of birth', 'date', 'bday', `min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}"`)}<p class="small">Accounts are for people 13 and older. We check the date, but we don't keep it.</p>
-      <label class="check"><input type="checkbox" name="agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label><p id="err" role="alert"></p><button class="btn go">Create account</button></form>`);
+    const pages = S.uid ? 0 : unsaved();
+    wrap('Create an account', `<p class="sum">${pages ? `${pages === 1 ? 'The page you made goes' : `The ${pages} pages you made go`} into your account, so you can open your sketchbook on any phone or computer.` : 'Your sketchbook gets saved to your account, so you can open it on any phone or computer.'} It's free.</p>
+      ${S.uid ? `<p>The sketchbook on this device belongs to another account. A new account starts empty, and those pages come off this device.${loose ? ` ${loose === 1 ? "One of them isn't" : `${loose} of them aren't`} saved to that account yet, so sign in to it first if you want to keep ${loose === 1 ? 'it' : 'them'}.` : ' They stay in that account.'}</p>` : ''}<p class="swap">Already have an account? ${other('in', 'Sign in')}</p>
+      <form>${nameBox(typed.name || '')}${emailBox()}${field('password', 'Password', 'password', 'new-password', { hint: 'At least 8 characters.' })}${born()}
+      <div class="field"><label class="check"><input type="checkbox" name="agree" aria-describedby="e-agree"><span>I agree to the <a href="terms.html" target="_blank">Terms</a> and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label><p class="bad" id="e-agree" role="alert"></p></div>${go}Create account</button></form>`);
     form(async d => {
-      const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." };
-      if (sessionStorage.getItem('daybrush-young') || !old13(d.get('born'))) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
-      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: location.origin + location.pathname } }));
-      if (r.session) { location.hash = 'sketchbook'; UI.toast('Your account is ready.'); } else { mode = 'sent'; page(); }
-    }); swap();
+      const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." }, name = d.get('name').trim();
+      if (sessionStorage.getItem('daybrush-young') || new Date(+d.get('by') + 13, d.get('bm') - 1, +d.get('bd')) > new Date()) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
+      const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS }, emailRedirectTo: location.origin + location.pathname } }));
+      typed = {}; if (r.session) { location.hash = 'sketchbook'; UI.toast(name ? `Welcome, ${name}. Your account is ready.` : 'Your account is ready.'); } else turn('sent');
+    });
   }
 
   function start(a) {
-    app = a; badge();
+    app = a; badge(); photos(); if (/^\?help\b/.test(location.search)) mode = 'help';
     const begin = () => load().catch(() => set('failed'));
     // a link from an email has to be read right away; otherwise the first screen comes first
     if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
     addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
-  return { start, touch, page, line, sub };
+  return { start, touch, page, line, sub, photo, title };
 })();
