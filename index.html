@@ -29,24 +29,18 @@ html,body{overscroll-behavior:none}
 button,a,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #view{touch-action:pan-y pinch-zoom;min-height:80vh}
 #pad{touch-action:none!important}
-.row{touch-action:pan-x pan-y}
 #top{display:flex;align-items:center;gap:20px;padding:6px max(4vw,16px);padding-top:max(6px,env(safe-area-inset-top));background:var(--deep);color:#fff}
 #mark{font-size:22px;letter-spacing:-.03em;font-weight:800;margin-right:auto;padding:0}
 .lesson #top{display:none}
-#tabs{position:fixed;z-index:8;left:50%;translate:-50% 0;bottom:max(10px,calc(env(safe-area-inset-bottom) - 6px));width:min(560px,100% - 20px);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;border-radius:30px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 18px #0003;color:var(--soft)}
-#tabs a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;color:inherit;text-decoration:none;font-size:12px;font-weight:600;border-radius:22px;transition:transform .12s}
+#tabs{position:fixed;z-index:8;left:50%;translate:-50% 0;bottom:max(10px,calc(env(safe-area-inset-bottom) - 6px));width:min(420px,100% - 32px);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:6px;border-radius:30px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 18px #0003;color:var(--soft)}
+#tabs a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;color:inherit;text-decoration:none;font-size:13px;font-weight:600;border-radius:22px;transition:transform .12s}
 #tabs a[aria-current]{color:var(--ink);font-weight:800}
 #tabs a[aria-current] svg{color:light-dark(#d8431f,var(--sun))}
-#resume{position:relative;width:56px;height:56px;margin:auto;background:var(--sun);border-radius:50%!important}
-#tabs #resume{color:var(--go);min-height:0}
-#resume .play{position:absolute;inset:17px 16px 17px 18px}
-#resume>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dial{display:block;width:100%;height:100%;rotate:-90deg;fill:none;stroke-width:4;stroke:#0000}
-#resume i{position:absolute;inset:-3px}#resume .dial{stroke-width:3.5}
 .dial .arc{stroke:var(--ink);stroke-linecap:round}
 body:not(.lesson) #view{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-.btn,.card,.opts span,.sw,.dot,.quiz button,.steps button,.arrow{transition:transform .12s,background .15s}
-.btn:active,.opts label:active span,.quiz button:active,.steps button:active,.arrow:active,#tabs a:active,.sw:active{transform:scale(.95)}
+.btn,.card,.opts span,.sw,.dot,.quiz button,.steps button{transition:transform .12s,background .15s}
+.btn:active,.opts label:active span,.quiz button:active,.steps button:active,#tabs a:active,.sw:active{transform:scale(.95)}
 .card:active{transform:scale(.98)}
 /* loading, pulling, messages */
 .ring{display:block;width:52px;height:52px;fill:none;stroke-width:5;stroke:light-dark(#10272c1f,#eaf2f026);animation:spin 1s linear infinite}
@@ -63,31 +57,18 @@ img{transition:opacity .35s}img.wait{opacity:0}
 #toast{position:fixed;z-index:9;left:50%;translate:-50% 0;bottom:calc(96px + env(safe-area-inset-bottom));width:max-content;max-width:min(460px,100% - 32px);display:flex;align-items:center;gap:8px;padding:6px 18px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;line-height:1.3;animation:rise .25s ease-out}
 #toast button{color:light-dark(#ff9a80,#b8321a);font-weight:800;padding:8px 10px;margin-right:-10px}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
-#tour{width:min(400px,100% - 32px);border:0;border-radius:24px;padding:30px 24px 24px;background:var(--bg);color:var(--ink);text-align:center}
-#tour[open]{display:grid;gap:14px;justify-items:center;animation:rise .3s ease-out}
-#tour::backdrop{background:#071a1ecc}
-#tour h2{font-size:28px}#tour p{min-height:6em}
-#tour .skip{position:absolute;top:8px;right:14px;color:var(--soft);font-weight:600;font-size:16px;padding:6px 8px}
-.badge{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:var(--go)}
-.pips{display:flex;gap:7px}.pips i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}.pips .on{width:22px;background:var(--sun)}
-.pair{display:flex;gap:10px;width:100%}.pair .btn{flex:1}
-/* shelves with arrows, and the You page */
-.shelf{position:relative}
-.arrow{display:none;position:absolute;z-index:2;top:calc(50% - 60px);width:52px;height:52px;border-radius:50%;place-items:center;background:var(--bg);box-shadow:0 2px 14px #0004}
-.arrow[data-by="-1"]{left:-14px}.arrow[data-by="1"]{right:-14px}
+/* my work */
 .score{display:flex;align-items:center;gap:20px}.score .dial{width:92px;height:92px;flex:none;stroke:var(--mist);stroke-width:6}.score .arc{stroke:var(--sun)}.score p{margin-top:6px}
 .cols{display:grid;gap:44px;margin-top:40px}.sets{display:grid;gap:22px;align-content:start;justify-items:start}
 .wrap .opts span{border-color:var(--line)}.wrap .opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .keys{display:none}
-@media(hover:hover) and (pointer:fine){.arrow{display:grid}.arrow:hover{background:var(--mist)}.card img{transition:opacity .35s,filter .2s}.card:hover img{filter:brightness(1.08)}.card:hover h3{text-decoration:underline;text-underline-offset:3px}}
+@media(hover:hover) and (pointer:fine){.card img{transition:opacity .35s,filter .2s}.card:hover img{filter:brightness(1.08)}.card:hover h3{text-decoration:underline;text-underline-offset:3px}}
 @media(min-width:820px){
  #top{position:sticky;top:0;z-index:8;padding-block:10px}
  #tabs{position:static;translate:none;width:auto;display:flex;gap:4px;padding:0;border:0;border-radius:0;box-shadow:none;background:none;color:#d5e5e3}
  #tabs a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;font-size:16px}
  #tabs a:hover{background:#ffffff14}#tabs a[aria-current]{color:#fff;background:#ffffff1f;font-weight:700}#tabs a[aria-current] svg{color:var(--sun)}
  #tabs a svg{width:20px;height:20px}
- #tabs #resume{order:9;width:auto;height:auto;min-height:44px;margin:0 0 0 12px;border-radius:14px!important;padding:0 18px 0 14px;font-weight:700}#tabs #resume:hover{background:var(--sun);filter:brightness(1.06)}
- #resume i{display:none}#resume .play{position:static}#resume>span{position:static;width:auto;height:auto;clip-path:none}
  body:not(.lesson) #view{padding-bottom:0}
  #toast{bottom:92px}
  .cols{grid-template-columns:1.2fr 1fr;gap:72px}
@@ -109,7 +90,6 @@ legend{padding:0;margin-bottom:8px;font-weight:600;font-size:16px}
 .opts input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
 .pitch .go{width:100%;font-size:18px;min-height:56px}
 .wrap{max-width:1240px;margin:auto;padding:clamp(32px,5vw,64px) max(4vw,16px)}
-.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:22px;padding:4px 4px 12px}
 .card{scroll-snap-align:start}
 .card img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px;margin-bottom:12px}
 .card p{color:var(--soft);font-size:16px}
@@ -193,12 +173,42 @@ dl{margin:0;display:grid;gap:12px}dt{font-weight:700}dd{margin:0;font-size:16px;
 /* style list */
 .find{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .find input,.find select{font:inherit;color:inherit;background:var(--mist);border:0;border-radius:12px;padding:10px 14px;min-height:48px;flex:1 1 220px;max-width:340px}
-#list h3.reg{font-size:24px;margin:38px 0 6px;letter-spacing:-.01em}
 .all{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));column-gap:32px}
 .all li{display:grid;grid-template-columns:54px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .all i{display:grid;grid-template-rows:2fr 1fr 1fr;height:68px;border-radius:10px;overflow:hidden}
 .all b{font-size:18px;line-height:1.25;display:block}.all p{font-size:15px;line-height:1.4}.all a{color:inherit}
 @media(min-width:820px){.quiz{grid-template-columns:repeat(3,1fr)}}
+/* home: one start, then the plan */
+.hero figure{height:min(34vh,340px);min-height:210px}.pitch{gap:16px;padding-top:22px;padding-bottom:26px}
+.fit{font-size:15px}.fit button{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 6px;min-height:32px}
+.resume{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);background:var(--mist);color:var(--ink);text-decoration:none}
+.resume img{width:52px;height:52px;border-radius:12px;object-fit:cover}.resume span{flex:1;display:grid}.resume small{font-size:15px;color:var(--soft)}
+.plan,.recall{padding-bottom:0}.recall .note{padding:20px;max-width:640px}.recall h3{margin-top:4px}.recall .quiz{gap:0;margin:8px 0 12px}
+.path{list-style:none;margin:20px 0 0;padding:0}
+.path a{display:flex;gap:16px;align-items:center;min-height:68px;color:inherit;text-decoration:none}
+.path i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px;background:var(--mist);position:relative;z-index:1}
+.path li{position:relative}.path li+li::before{content:"";position:absolute;left:20.5px;top:-34px;height:68px;width:3px;background:var(--mist)}
+.path span{display:grid}.path b{font-size:19px;line-height:1.3}.path small{font-size:16px;color:var(--soft)}.path em{font-style:normal}
+.path .on i{background:var(--sun);color:var(--go)}.path .done i{background:light-dark(#1d7a5a,#2f9a74);color:#fff}
+.trio{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;margin-top:20px}.trio .card img{aspect-ratio:1}
+/* lessons: say what to do, then show it */
+.lead{display:grid;gap:10px;max-width:60ch}.led{gap:20px}
+.extra{border-top:1px solid var(--line)}.extra summary,.reg summary{cursor:pointer;font-weight:700;font-size:18px;min-height:52px;display:flex;align-items:center;list-style:none}
+.extra summary::-webkit-details-marker,.reg summary::-webkit-details-marker{display:none}
+.extra summary::after,.reg summary::after{content:"";width:10px;height:10px;margin:-5px 6px 0 auto;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:45deg}
+.extra[open] summary::after,.reg[open] summary::after{rotate:225deg;margin-top:5px}.extra>:not(summary){margin-bottom:16px}
+.reg{border-top:1px solid var(--line)}#list{margin-top:18px}.reg summary{font-size:20px}.reg summary span{margin-left:10px;color:var(--soft);font-size:16px}
+#setup{width:min(460px,100% - 32px);border:0;border-radius:24px;padding:26px 22px;background:var(--bg);color:var(--ink)}
+#setup[open]{display:grid;gap:18px;animation:rise .3s ease-out}#setup::backdrop{background:#071a1ecc}#setup h2{font-size:28px}#setup .go{min-height:54px;font-size:18px}
+#setup .opts span{border-color:var(--line)}#setup .opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(min-width:620px){.trio{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:820px){
+ .hero figure{height:auto}.pitch{padding:40px clamp(28px,4vw,64px);gap:20px}.hero{min-height:min(64vh,620px)}
+ .path{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}.path a{display:grid;align-content:start;gap:12px}
+ .path li+li::before{top:20.5px;left:calc(-100% + 34px);width:calc(100% - 24px);height:3px}
+ .all4{grid-template-columns:repeat(5,1fr)}
+ .led{grid-template-rows:auto 1fr;row-gap:18px}.led .left{grid-column:1;grid-row:1/3}.led .lead{grid-column:2;grid-row:1}.led>.text{grid-column:2;grid-row:2}
+}
 </style></head><body>
 
 <div id="boot"><svg class="ring" viewBox="0 0 50 50" role="img" aria-label="Loading"><circle cx="25" cy="25" r="19"/><circle class="arc" cx="25" cy="25" r="19" pathLength="100"/></svg></div>
@@ -206,9 +216,7 @@ dl{margin:0;display:grid;gap:12px}dt{font-weight:700}dd{margin:0;font-size:16px;
 <nav id="tabs" aria-label="Main">
 <a href="#today" data-tab="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg><span>Home</span></a>
 <a href="#styles" data-tab="styles"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Styles</span></a>
-<a href="#today" id="resume"><i></i><svg class="play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start</span></a>
-<a href="#sketchbook" data-tab="sketchbook"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6zM6 3v18M3 7h3M3 12h3M3 17h3"/></svg><span>Sketchbook</span></a>
-<a href="#you" data-tab="you"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg><span>You</span></a>
+<a href="#sketchbook" data-tab="sketchbook"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6zM6 3v18M3 7h3M3 12h3M3 17h3"/></svg><span>My work</span></a>
 </nav></header>
 <header id="bar" hidden>
   <a class="icon" href="#today" aria-label="Leave lesson"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg></a>
@@ -216,23 +224,23 @@ dl{margin:0;display:grid;gap:12px}dt{font-weight:700}dd{margin:0;font-size:16px;
 </header>
 
 <main id="view"></main>
-<div id="pull" hidden></div><div id="toast" role="status" hidden></div><dialog id="tour" aria-labelledby="tour-title"></dialog>
+<div id="pull" hidden></div><div id="toast" role="status" hidden></div><dialog id="setup" aria-labelledby="setup-title"></dialog>
 <footer id="foot" hidden><div><button class="btn" id="back">Back</button><span class="keys">You can also use the <kbd>←</kbd> <kbd>→</kbd> keys</span><button class="btn go" id="next">Next</button></div></footer>
 
-<script src="base.js"></script>
-<script src="marks.js"></script>
-<script src="styles.js"></script>
-<script src="lesson-impressionism.js"></script>
-<script src="lesson-ukiyo-e.js"></script>
-<script src="lesson-pop-art.js"></script>
-<script src="lesson-post-impressionism.js"></script>
-<script src="lesson-chinese-ink-landscape.js"></script>
-<script src="lesson-pointillism.js"></script>
-<script src="lesson-islamic-geometric-design.js"></script>
-<script src="lesson-cubism.js"></script>
-<script src="lesson-art-nouveau.js"></script>
-<script src="lesson-pixel-art.js"></script>
-<script src="practice.js"></script>
-<script src="ui.js"></script>
-<script src="app.js"></script>
+<script src="base.js?v=1797908477"></script>
+<script src="marks.js?v=1797908477"></script>
+<script src="styles.js?v=1797908477"></script>
+<script src="lesson-impressionism.js?v=1797908477"></script>
+<script src="lesson-ukiyo-e.js?v=1797908477"></script>
+<script src="lesson-pop-art.js?v=1797908477"></script>
+<script src="lesson-post-impressionism.js?v=1797908477"></script>
+<script src="lesson-chinese-ink-landscape.js?v=1797908477"></script>
+<script src="lesson-pointillism.js?v=1797908477"></script>
+<script src="lesson-islamic-geometric-design.js?v=1797908477"></script>
+<script src="lesson-cubism.js?v=1797908477"></script>
+<script src="lesson-art-nouveau.js?v=1797908477"></script>
+<script src="lesson-pixel-art.js?v=1797908477"></script>
+<script src="practice.js?v=1797908477"></script>
+<script src="ui.js?v=1797908477"></script>
+<script src="app.js?v=1797908477"></script>
 </body></html>

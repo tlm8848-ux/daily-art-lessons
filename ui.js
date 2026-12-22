@@ -1,4 +1,4 @@
-// Small shared touches: loading ring, page slides, swiping, pull to refresh, messages, vibration and the tour.
+// Small shared touches: loading ring, page slides, swiping, pull to refresh, messages and vibration.
 const UI = (() => {
   const view = document.querySelector('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)');
   const ring = (label = 'Loading') => `<svg class="ring" viewBox="0 0 50 50" role="img" aria-label="${label}"><circle cx="25" cy="25" r="19"/><circle class="arc" cx="25" cy="25" r="19" pathLength="100"/></svg>`;
@@ -27,8 +27,8 @@ const UI = (() => {
   const pill = document.querySelector('#pull'); let cfg = null, t0 = null, busy = false;
   const settle = () => { const m = view.style.transform; view.style.transform = ''; if (m && !calm.matches) view.animate([{ transform: m }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); };
   const gesture = c => { cfg = c;
-    view.addEventListener('touchstart', e => { if (t0 && e.touches.length > 1) { if (t0.dir) settle(); pill.hidden = true; t0 = null; return; } if (busy || e.touches.length !== 1) return; const t = e.touches[0], edge = t.clientX < 24;
-      if (e.target.closest('#pad,input,select,textarea') || !edge && e.target.closest('.row')) return;
+    view.addEventListener('touchstart', e => { if (t0 && e.touches.length > 1) { if (t0.dir) settle(); pill.hidden = true; t0 = null; return; } if (busy || e.touches.length !== 1) return; const t = e.touches[0];
+      if (e.target.closest('#pad,input,select,textarea')) return;
       t0 = { x: t.clientX, y: t.clientY, at: e.timeStamp, top: scrollY <= 0, dir: null, d: 0 }; }, { passive: true });
     view.addEventListener('touchmove', e => { if (!t0) return; const t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
       if (!t0.dir) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return; t0.dir = Math.abs(dx) > 1.5 * Math.abs(dy) ? 'x' : dy > 0 && t0.top && cfg.canPull() ? 'y' : 'no'; if (t0.dir === 'no') { t0 = null; return; } }
@@ -46,15 +46,5 @@ const UI = (() => {
       await new Promise(r => setTimeout(r, 800)); pill.hidden = true; pill.innerHTML = ''; view.style.transform = ''; busy = false; cfg.refresh(); };
     view.addEventListener('touchend', end); view.addEventListener('touchcancel', end); };
 
-  const TOUR = [
-    ['<path d="M4 20c4 0 6-2 6-5a3 3 0 0 0-6 0c0 2-1 3-2 4M9.5 12.5 19 3l2 2-9.5 9.5"/>', 'Welcome', 'Every day you get one art style. You learn where it came from, then you make a piece in that style. All levels are welcome.'],
-    ['<path d="M8 6 2 12l6 6M16 6l6 6-6 6M2 12h20"/>', 'Swipe to move', 'In a lesson, swipe left to go on and right to go back. On a computer, use the left and right arrow keys.'],
-    ['<path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/>', 'Tap Home to go up', 'Tap the tab you are already on to jump back to the top. On a phone, pull down to refresh.'],
-    ['<path d="M7 4v16l13-8z"/>', 'Pick up where you stopped', 'The orange button takes you straight back to your lesson. The circle around it shows how much you have done.']];
-  const tour = done => { const d = document.querySelector('#tour'); let i = 0, x = 0;
-    const show = () => { const s = TOUR[i], end = i === TOUR.length - 1; d.innerHTML = `<button class="skip">Skip</button><div class="badge">${icon(s[0]).replace('width="24" height="24"', 'width="40" height="40"')}</div><h2 id="tour-title">${s[1]}</h2><p>${s[2]}</p><div class="pips" role="img" aria-label="Card ${i + 1} of ${TOUR.length}">${TOUR.map((_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div><div class="pair">${i ? '<button class="btn" id="tb">Back</button>' : ''}<button class="btn go" id="tn">${end ? 'Start learning' : i ? 'Next' : 'Show me'}</button></div>`;
-      d.querySelector('.skip').onclick = () => d.close(); d.querySelector('#tn').onclick = () => end ? d.close() : (i++, show()); if (i) d.querySelector('#tb').onclick = () => { i--; show(); }; d.querySelector('#tn').focus({ focusVisible: false }); };
-    d.ontouchstart = e => x = e.touches[0].clientX; d.ontouchend = e => { const k = e.changedTouches[0].clientX - x; if (k < -50 && i < TOUR.length - 1) { i++; show(); } if (k > 50 && i) { i--; show(); } };
-    d.onclose = done; show(); d.showModal(); d.querySelector('#tn').focus({ focusVisible: false }); };
-  return { hush: () => { if (Date.now() - born > 600) box.hidden = true; }, ring, icon, buzz, toast, waitFor, enter, gesture, tour, setBuzz: v => on = v };
+  return { hush: () => { if (Date.now() - born > 600) box.hidden = true; }, ring, icon, buzz, toast, waitFor, enter, gesture, setBuzz: v => on = v };
 })();
