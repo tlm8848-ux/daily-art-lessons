@@ -30,7 +30,7 @@ const Account = (() => {
   const WORDS = { saving: 'Saving to your account…', saved: 'Saved to your account.', failed: "Not saved to your account yet. Daybrush will keep trying.", out: "You're signed out, so new pages are only on this device." };
   const set = s => { state = s; const p = $('#kept'); if (p) p.innerHTML = line(); badge(); };
   const line = () => app.S.uid ? `${WORDS[state] || WORDS.saving} <a href="#account">${state === 'out' ? 'Sign in' : 'Account'}</a>` : `Your pages are kept on this device only. <a href="#account">Save them to an account</a>`;
-  const badge = () => { $('#me').textContent = user ? 'Account' : app.S.uid && state === 'out' ? 'Sign in' : app.S.uid ? 'Account' : 'Sign up'; };
+  const badge = () => { $('#me').style.visibility = location.hash === '#account' ? 'hidden' : ''; $('#me').textContent = user ? 'Account' : app.S.uid && state === 'out' ? 'Sign in' : app.S.uid ? 'Account' : 'Sign up'; };
   const redraw = () => { if (location.hash === '#account') page(); else app.redraw(); };
 
   const touch = (ms = 1500) => { if (!app?.S.uid) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
@@ -159,8 +159,10 @@ const Account = (() => {
 
   function start(a) {
     app = a; badge();
-    if (app.S.uid || /access_token=|error_code=/.test(location.hash)) load().catch(() => set('failed'));
-    addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
+    const begin = () => load().catch(() => set('failed'));
+    // a link from an email has to be read right away; otherwise the first screen comes first
+    if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
+    addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
   return { start, touch, page, line, sub };
 })();

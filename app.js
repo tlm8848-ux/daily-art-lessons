@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // One lesson a day, the same for everyone, new at midnight where you are. Lesson 1 was December 21, 2026.
-const AHEAD = 13, DAY1 = [2026, 11, 21];
+const AHEAD = 16, DAY1 = [2026, 11, 21];
 const dayNow = () => { const n = new Date(); return Math.max(0, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(...DAY1)) / 864e5)); };
 const dateOf = n => new Date(DAY1[0], DAY1[1], DAY1[2] + n);
 const lessonOf = n => { const { id } = dayPlan(n); return LESSONS.find(l => l.id === id); };
@@ -51,7 +51,7 @@ async function readPhoto(file) {
 // the front wall: the date, one artwork, its title and why it was chosen for today
 function cover(n) {
   const l = lessonOf(n), me = at(n), done = piece(n);
-  view.innerHTML = `<section class="wall"><figure><img src="${l.img}" alt="${esc(l.alt)}"></figure>
+  view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
   ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
   : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>`}</div></section>`;
@@ -104,17 +104,18 @@ const step = {
 history(l, n) {
   const t = l.story.tryIt, s = t.s || 1, w = 100 / s, L = l.look.dots, q = l.quiz[n % l.quiz.length];
   view.innerHTML = `<article class="room"><section class="hang"><div class="lead"><h1>${l.story.title}</h1>${l.story.body.map(p => `<p>${p}</p>`).join('')}</div>
-  <div class="art"><div class="pic show"><div class="lens" id="lens"><img id="main-pic" src="${l.story.img || l.img}" alt="${esc(l.story.alt || l.alt)}">${t.over ? `<img class="over" id="over" src="${t.over}" alt="">` : ''}${t.type === 'pix' ? '<canvas class="over" id="pix" style="opacity:1"></canvas>' : ''}${t.detail ? `<img class="det" id="det" src="${t.detail}" alt="" style="left:${t.x - w / 2}%;top:${t.y - w / 2}%;width:${w}%">` : ''}</div></div>
+  <div class="art"><div class="pic show"><div class="lens" id="lens"><img id="main-pic" ${picture(l.story.img || l.img)} alt="${esc(l.story.alt || l.alt)}">${t.over ? `<img class="over" id="over" ${picture(t.over)} alt="">` : ''}${t.type === 'pix' ? '<canvas class="over" id="pix" style="opacity:1"></canvas>' : ''}${t.detail ? `<img class="det" id="det" src="${t.detail.replace(/\.\w+$/, '.webp')}" decoding="async" alt="" style="left:${t.x - w / 2}%;top:${t.y - w / 2}%;width:${w}%">` : ''}</div></div>
   <p class="small">${l.story.by || l.by}</p><p class="cue">${t.ask}</p>
   <input type="range" id="drain" min="0" max="100" value="${t.type === 'spot' ? 100 : 0}" aria-label="${esc(t.ends[0])} to ${esc(t.ends[1])}"><div class="ends"><span>${t.ends[0]}</span><span>${t.ends[1]}</span></div>
   <p id="aha" aria-live="polite"></p></div></section>
   <section><h2>How it happened</h2><ol class="past">${l.history.map(h => `<li><b>${h.y}</b><h3>${h.t}</h3><p>${h.d}</p></li>`).join('')}</ol></section>
   <section class="hang"><div class="lead"><h2>Look closely</h2><p>Tap a number on the picture.</p><div class="found" aria-live="polite"><h3 id="lt"></h3><p id="ld"></p></div></div>
-  <div class="art"><div class="pic show"><img src="${l.look.img}" alt="${esc(l.look.alt)}">${L.map((o, i) => `<button class="dot" style="left:${o.x}%;top:${o.y}%" aria-pressed="${!i}" aria-label="${esc(o.t)}">${i + 1}</button>`).join('')}</div><p class="small">${l.look.by}</p></div></section>
+  <div class="art"><div class="pic show"><img ${picture(l.look.img)} loading="lazy" alt="${esc(l.look.alt)}">${L.map((o, i) => `<button class="dot" style="left:${o.x}%;top:${o.y}%" aria-pressed="${!i}" aria-label="${esc(o.t)}">${i + 1}</button>`).join('')}</div><p class="small">${l.look.by}</p></div></section>
   <section class="quiz"><h2>${q.q}</h2><div>${q.a.map(a => `<button>${a}</button>`).join('')}</div><p aria-live="polite"></p></section>
   <details class="extra"><summary>More about ${l.style}</summary><dl>${l.words.map(w => `<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl>
-  <div class="pair">${l.extras.map(e => e.link ? `<p><a href="${e.link}" target="_blank" rel="noopener">${e.label}</a><br><span class="small">${e.cap}</span></p>` : `<figure><img src="${e.img}" alt="${esc(e.alt)}" style="object-position:${e.pos}"><figcaption>${e.cap}</figcaption></figure>`).join('')}</div></details></article>`;
+  <div class="pair">${l.extras.map(e => e.link ? `<p><a href="${e.link}" target="_blank" rel="noopener">${e.label}</a><br><span class="small">${e.cap}</span></p>` : `<figure><button data-zoom="${l.extras.indexOf(e)}" aria-label="Open large: ${esc(e.alt)}"><img ${picture(e.img, '25vw', '45vw')} loading="lazy" alt="" style="object-position:${e.pos}"></button><figcaption>${e.cap}</figcaption></figure>`).join('')}</div></details></article>`;
   view.querySelectorAll('.pic.show>img').forEach(i => { const f = () => i.parentNode.style.setProperty('--r', i.naturalWidth / i.naturalHeight); i.complete && i.naturalWidth ? f() : i.addEventListener('load', f); });
+  view.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { const e = l.extras[+b.dataset.zoom]; UI.zoom(e.img, e.alt, e.cap); });
   const dots = [...view.querySelectorAll('.dot')], pick = i => { dots.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('#lt').textContent = L[i].t; $('#ld').textContent = L[i].d; };
   dots.forEach((b, i) => b.onclick = () => pick(i)); pick(0);
   const bs = [...view.querySelectorAll('.quiz button')]; bs.forEach((b, k) => b.onclick = () => { bs.forEach((x, j) => x.className = j === k ? (k === q.c ? 'right' : 'wrong') : ''); view.querySelector('.quiz>p').textContent = k === q.c ? `Yes. ${q.why}` : 'Not quite. Have another go.'; UI.buzz(k === q.c ? 12 : 40); });
@@ -154,19 +155,24 @@ make(l, n, dir = 0) {
     view.innerHTML = `${rail()}<section class="bench"><div class="art"><div class="pic"><canvas id="easel" width="1200" height="930" role="img" aria-label="Step by step demonstration of the finished piece"></canvas><div class="load" id="busy">${UI.ring()}</div></div>
     <div class="tools"><button class="btn plain" id="replay">Replay this step</button><button class="btn plain" id="whole">Show finished</button></div></div>
     <div class="lead" aria-live="polite"><p class="when" id="sn"></p><h1 id="st"></h1><p id="sd"></p><p id="sk"></p><p id="sm" class="small"></p></div></section>`;
-    const cv = $('#easel'), g = cv.getContext('2d'), K = 3; let D = null, raf = 0;
-    const one = (m, i) => drawMark(g, m, K, i, D.steps);
-    const base = k => { cancelAnimationFrame(raf); g.fillStyle = D.base; g.fillRect(0, 0, cv.width, cv.height); for (let i = 0; i < k; i++) D.steps[i].forEach(one); };
-    const play = k => { if (!D) return; base(k); const a = D.steps[k]; if (calm.matches) { a.forEach(one); return; }
-      let i = 0, t0 = 0; const dur = 1500 + Math.min(3200, a.length * 3);
-      const f = t => { t0 ||= t; const end = Math.min(a.length, Math.ceil((t - t0) / dur * a.length)); for (; i < end; i++) one(a[i], i); if (i < a.length) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
+    const cv = $('#easel'), g = cv.getContext('2d', { alpha: false }), shots = []; let D = null, raf = 0, K = 3, full = 0;
+    const size = () => { K = Math.min(3, Math.max(1.5, cv.clientWidth * devicePixelRatio / D.w)); cv.width = Math.round(D.w * K); cv.height = Math.round(D.h * K); };
+    const wipe = () => { g.fillStyle = D.base; g.fillRect(0, 0, cv.width, cv.height); };
+    // a finished step is kept as a picture, so going back or replaying it costs nothing
+    const shoot = k => { full = k; if (shots[k]) return; const c = shots[k] = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d', { alpha: false }).drawImage(cv, 0, 0); };
+    // paints up to step k, then plays step k + 1 when asked; each frame stops after a few milliseconds so the page stays quick
+    const paint = (k, then) => { cancelAnimationFrame(raf); let s = k; while (s && !shots[s]) s--; if (s !== full || !s) { s ? g.drawImage(shots[s], 0, 0) : wipe(); } full = -1; let i = 0;
+      const f = () => { const end = performance.now() + 7; while (s < k) { const a = D.steps[s]; while (i < a.length) { drawMark(g, a[i], K, i, D.steps); if (!(++i % 8) && performance.now() > end) { raf = requestAnimationFrame(f); return; } } i = 0; shoot(++s); } full = k; then?.(); }; f(); };
+    const play = k => { if (!D) return; if (calm.matches) return paint(k + 1); paint(k, () => { const a = D.steps[k], dur = 1500 + Math.min(3200, a.length * 3); let i = 0, t0 = 0; full = -1;
+      const f = t => { t0 ||= t; const want = Math.min(a.length, Math.ceil((t - t0) / dur * a.length)), end = performance.now() + 9; while (i < want && performance.now() < end) { drawMark(g, a[i], K, i, D.steps); i++; }
+        if (i < a.length) raf = requestAnimationFrame(f); else shoot(k + 1); }; raf = requestAnimationFrame(f); }); };
     turnTo = k => { const s = l.steps[k - 1]; mark();
       $('#sn').textContent = `Step ${k} of 6`; $('#st').textContent = s.t; $('#sd').textContent = s[lv().id]; $('#sk').textContent = s.kit[S.mat] || ''; $('#sk').hidden = !s.kit[S.mat];
       $('#sm').textContent = `About ${s.min[LEVELS.indexOf(lv())]} minutes.${k === 1 ? ' ' + l.demoNote : ''}`; $('#next').textContent = k < 6 ? `Go to step ${k + 1}` : "I'm finished"; play(k - 1); };
-    $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && base(6); stop = () => cancelAnimationFrame(raf);
-    const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; cv.width = D.w * K; cv.height = D.h * K; cv.parentNode.style.setProperty('--r', D.w / D.h); play(me.m - 1); };
+    $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && paint(6); stop = () => cancelAnimationFrame(raf);
+    const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; cv.parentNode.style.setProperty('--r', D.w / D.h); cv.style.aspectRatio = D.w + '/' + D.h; size(); play(me.m - 1); };
     turnTo(me.m);
-    if (DEMOS[l.id]) ready(); else { const s = document.createElement('script'); s.src = `demo-${l.id}.js`; s.onload = ready; s.onerror = () => { $('#busy')?.remove(); $('#sm').textContent += ' The demo picture could not load, but the steps still work.'; }; document.head.append(s); }
+    if (DEMOS[l.id]) ready(); else script(`demo-${l.id}.js`).then(ready, () => { $('#busy')?.remove(); $('#sm').textContent += ' The demo picture could not load, but the steps still work.'; });
   } else {
     view.innerHTML = `${rail()}<section class="bench"><div class="art"><label class="drop" id="drop"></label></div>
     <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${l.checks.map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
@@ -185,6 +191,7 @@ make(l, n, dir = 0) {
   mark();
 }};
 
+const fetchLesson = l => Promise.all([l.steps || script(`lesson-${l.id}.js`), window.startPractice || script('practice.js')]);
 const nav = { next: null, back: null }, TABS = ['today', 'sketchbook'], places = {};
 let from = null;
 function read() {
@@ -194,7 +201,7 @@ function read() {
   return part ? { n, part, d: part === 'make' ? 21 : 20 } : n === TODAY ? { page: 'today', d: 0 } : { n, d: 3 };
 }
 function go() {
-  stop(); stop = () => {}; nav.next = nav.back = null; if (box.open) { box.onclose = null; box.close(); }
+  stop(); stop = () => {}; nav.next = nav.back = null; if (box.open) { box.onclose = null; box.close(); } UI.zoom();
   if (!/(history|make)$/.test(location.hash)) TODAY = dayNow();
   const w = read(), h = location.hash, n = w.page === 'today' ? TODAY : w.n, dir = from ? Math.sign(w.d - from.d) : 0;
   if (from) places[from.h] = scrollY;
@@ -203,7 +210,10 @@ function go() {
   document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : w.page === 'account' ? '' : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (w.part) {
     $('#crumbs').innerHTML = [['history', 'History'], ['make', 'Make']].map(x => `<li><a href="#${link(n, x[0])}"${x[0] === w.part ? ' aria-current="step"' : ''}>${x[1]}</a></li>`).join('');
-    $('#bar .icon').href = '#' + link(n); step[w.part](lessonOf(n), n);
+    $('#bar .icon').href = '#' + link(n); const l = lessonOf(n);
+    if (l.steps && window.startPractice) step[w.part](l, n);
+    else { view.innerHTML = `<div class="load still">${UI.ring()}</div>`; const now = () => location.hash === h; $('#next').textContent = '';
+      fetchLesson(l).then(() => now() && go(), () => { if (now()) { view.innerHTML = '<section class="page"><h1>This lesson didn\'t load</h1><p class="sum">Check your connection, then try again.</p><button class="btn" id="retry">Try again</button></section>'; $('#retry').onclick = go; } }); }
   } else if (w.page) P[w.page](w.want); else cover(n);
   UI.waitFor(view); UI.hush(); scrollTo(0, w.d === 1 && from?.d > 1 && from.d < 20 ? places[h] || 0 : 0); from = { h, d: w.d }; UI.enter(dir);
 }
@@ -238,6 +248,7 @@ async function unlock() {
 Account.start({ S, save, date: n => say(n, { month: 'long', day: 'numeric', year: 'numeric' }), today: () => TODAY,
   redraw() { const w = read(); if (box.open) return; if (w.page === 'sketchbook') { const y = scrollY, o = $('#sets')?.open; P.sketchbook(); if (o) $('#sets').open = true; scrollTo(0, y); } else if (w.page === 'today') cover(TODAY); } });
 history.scrollRestoration = 'manual'; addEventListener('hashchange', async () => { if (!await unlock()) go(); });
-unlock().then(did => { if (!did) go(); const im = $('.wall img'), hide = () => { const b = $('#boot'); if (b) { b.classList.add('off'); setTimeout(() => b.remove(), 300); } };
-  if (!im || im.complete) hide(); else { im.addEventListener('load', hide); im.addEventListener('error', hide); setTimeout(hide, 2500); } });
+unlock().then(did => { if (!did) go(); const b = $('#boot'); if (b) { b.classList.add('off'); setTimeout(() => b.remove(), 300); }
+  // once the first screen is up, quietly fetch what Start will need
+  const im = $('.wall img'), l = lessonOf(TODAY), early = () => (window.requestIdleCallback || setTimeout)(() => fetchLesson(l).then(() => script(`demo-${l.id}.js`)).catch(() => {})); if (!im || im.complete) early(); else im.addEventListener('load', early, { once: true }); });
 }

@@ -1,6 +1,6 @@
 // Practice pads. Every mode returns nothing and wires up the controls it needs.
 function startPractice(P, $, view) {
-  const cv = $('#pad'), g = cv.getContext('2d'), C = P.colors, msg = t => $('#msg').textContent = t;
+  const cv = $('#pad'), g = cv.getContext('2d', { willReadFrequently: P.mode === 'ink' }), C = P.colors, msg = t => $('#msg').textContent = t;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 800, (e.clientY - r.top) / r.height * 800]; };
   const main = $('#act'), fill = $('#fill'); let ci = 0;
@@ -44,16 +44,20 @@ function startPractice(P, $, view) {
     const PAPER = [246, 240, 226]; let undo = [], filling = false, last, w;
     const keep = () => { undo.push(g.getImageData(0, 0, 800, 800)); if (undo.length > 12) undo.shift(); };
     const blank = () => { g.fillStyle = `rgb(${PAPER})`; g.fillRect(0, 0, 800, 800); };
-    const bucket = (px, py, hex) => {
-      const im = g.getImageData(0, 0, 800, 800), d = im.data, n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255];
-      const at = (px | 0) + (py | 0) * 800, s = [d[at * 4], d[at * 4 + 1], d[at * 4 + 2]]; if (s.every((v, i) => v === c[i])) return 0;
-      const ok = i => Math.abs(d[i * 4] - s[0]) + Math.abs(d[i * 4 + 1] - s[1]) + Math.abs(d[i * 4 + 2] - s[2]) < 90, seen = new Uint8Array(640000), st = [at]; let k = 0; seen[at] = 1;
-      while (st.length) { const i = st.pop(), x = i % 800; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; k++;
-        for (const [j, good] of [[i - 1, x > 0], [i + 1, x < 799], [i - 800, i >= 800], [i + 800, i < 639200]]) if (good && !seen[j]) { seen[j] = 1; if (ok(j)) st.push(j); } }
-      g.putImageData(im, 0, 0); return k; };
+    const bucket = (px, py, hex, im = g.getImageData(0, 0, 800, 800), last = true) => {
+      const d = im.data, n = parseInt(hex.slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255, at = (px | 0) + (py | 0) * 800, s0 = d[at * 4], s1 = d[at * 4 + 1], s2 = d[at * 4 + 2];
+      if (s0 === R && s1 === G && s2 === B) return 0;
+      const seen = new Uint8Array(640000), st = [at], near = i => Math.abs(d[i * 4] - s0) + Math.abs(d[i * 4 + 1] - s1) + Math.abs(d[i * 4 + 2] - s2) < 90; let k = 0;
+      const put = i => { seen[i] = 1; const o = i * 4; d[o] = R; d[o + 1] = G; d[o + 2] = B; k++; };
+      while (st.length) { let i = st.pop(); if (seen[i]) continue; const row = i - i % 800, end = row + 799; while (i > row && !seen[i - 1] && near(i - 1)) i--;
+        let up = false, down = false;
+        for (; i <= end && !seen[i] && near(i); i++) { put(i);
+          if (row) { const j = i - 800, ok = !seen[j] && near(j); if (ok && !up) st.push(j); if (!ok && !seen[j]) put(j); up = ok; }
+          if (row < 639200) { const j = i + 800, ok = !seen[j] && near(j); if (ok && !down) st.push(j); if (!ok && !seen[j]) put(j); down = ok; } } }
+      if (last) g.putImageData(im, 0, 0); return k; };
     const setMode = f => { filling = f; main.textContent = f ? 'Tool: Fill' : 'Tool: Line'; main.setAttribute('aria-pressed', f); };
     main.onclick = () => setMode(!filling);
-    drag(p => { keep(); if (filling) { if (p[0] < 0 || p[1] < 0 || p[0] > 799 || p[1] > 799) return; const k = bucket(p[0], p[1], C[ci][1]); if (k > 420000) msg('The color ran everywhere. Undo, then close the gap in your line.'); else if (k) msg(P.pre === 'lamp' ? "That's one pane. Make the one beside it a little different." : 'One flat color, no shading. That is the whole trick.'); return; } last = p; w = 5; },
+    drag(p => { keep(); if (filling) { if (p[0] < 0 || p[1] < 0 || p[0] > 799 || p[1] > 799) return; const k = bucket(p[0], p[1], C[ci][1]); if (k > 420000) msg('The color ran everywhere. Undo, then close the gap in your line.'); else if (k) msg(now.tap); return; } last = p; w = 5; },
       p => { if (filling || !last) return; const d = Math.hypot(p[0] - last[0], p[1] - last[1]); w += (Math.max(4, 11 - d * .16) - w) * .25; g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = C[ci][1]; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; });
     $('#undo').onclick = () => { const u = undo.pop(); if (u) g.putImageData(u, 0, 0); };
     $('#clear').onclick = () => { keep(); blank(); setMode(false); };
@@ -61,7 +65,6 @@ function startPractice(P, $, view) {
       g.stroke(new Path2D('M0 520C60 330 180 160 380 140C500 130 600 190 640 290L606 280L612 322L570 300L566 344L528 312L512 352C480 300 420 300 390 360C350 450 420 590 560 640C650 670 740 640 800 590'));
       g.stroke(new Path2D('M130 800C190 560 240 400 390 360')); g.stroke(new Path2D('M0 700C40 640 90 610 166 690')); g.stroke(new Path2D('M560 640C540 700 520 740 530 800'));
       g.stroke(new Path2D('M520 500L590 420L612 420L690 500Z')); };
-    fill.onclick = () => { keep(); wave(); bucket(700, 80, C[3][1]); bucket(300, 200, C[2][1]); bucket(270, 700, C[1][1]); bucket(60, 760, C[1][1]); bucket(660, 760, C[2][1]); setMode(true); msg('Three flat colors and some bare paper. Change any area by tapping it.'); };
     // a leaded glass panel: one flower, two leaves, and a grid of background pieces
     const panel = () => { blank(); g.strokeStyle = C[0][1]; g.lineWidth = 12; g.lineJoin = g.lineCap = 'round'; const line = d => g.stroke(new Path2D(d));
       line('M20 20H780V780H20Z'); g.beginPath(); g.arc(400, 330, 58, 0, 7); g.stroke();
@@ -69,12 +72,32 @@ function startPractice(P, $, view) {
       line('M400 565C400 640 396 700 392 780'); line('M398 640C330 560 230 540 130 560C180 660 290 700 396 690'); line('M130 560C230 590 320 630 397 660');
       line('M398 640C470 560 570 540 670 560C620 660 510 700 396 690'); line('M670 560C570 590 480 630 397 660');
       line('M400 95V20M196 212L20 120M604 212L780 120M196 448L20 480M604 448L780 480M130 560L20 640M670 560L780 640'); };
-    const pre = P.pre === 'lamp' ? panel : wave;
-    if (P.pre === 'lamp') { $('#clear').onclick = () => { keep(); panel(); setMode(true); }; $('#clear').textContent = 'Start again'; fill.onclick = () => { keep(); panel();
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - Math.PI / 2; bucket(400 + 150 * Math.cos(a), 330 + 150 * Math.sin(a), k % 2 ? '#e56a86' : C[1][1]); }
-      bucket(400, 330, C[2][1]); [[250, 575], [230, 620], [550, 575], [570, 620]].forEach((q, i) => bucket(...q, i % 2 ? '#79b65e' : C[3][1]));
-      [[200, 80], [600, 80], [60, 300], [740, 300], [60, 560], [740, 560], [200, 750], [600, 750]].forEach((q, i) => bucket(...q, ['#a5d3de', '#bfe0e2', '#84bfd2', '#cfe6da'][(i * 3) % 4])); setMode(true); msg('Look at the petals: two pinks, side by side, look more like glass than one would.'); }; }
-    pre(); setMode(true); if (P.pre === 'lamp') sw[1].click();
+    const line = (d, w = 6) => { g.strokeStyle = C[0][1]; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(d)); }, over = (d, w) => { g.fillStyle = `rgb(${PAPER})`; g.fill(new Path2D(d)); line(d, w); };
+    const round = (x, y, r) => `M${x - r} ${y}A${r} ${r} 0 1 1 ${x + r} ${y}A${r} ${r} 0 1 1 ${x - r} ${y}Z`;
+    // a framed letter D with a flower and two leaves inside it
+    const letter = () => { blank(); line('M30 30H770V770H30ZM80 80H720V720H80Z'); line('M190 150H300C660 130 660 670 300 650H190ZM300 240C540 230 540 570 300 560Z', 7);
+      line(round(385, 400, 45)); line('M385 355C335 320 335 285 372 268C405 290 410 320 385 355ZM385 445C335 480 335 515 372 532C405 510 410 480 385 445Z'); line('M600 120C660 115 700 150 700 210C645 215 610 180 600 120ZM600 680C660 685 700 650 700 590C645 585 610 620 600 680Z'); };
+    // hills, a tree, a house and a sun
+    const hills = () => { blank(); line('M0 420C150 300 300 300 430 400C560 330 700 330 800 400M0 560C200 440 420 470 800 600M0 700C300 590 560 640 800 720'); over(round(610, 180, 82)); over('M172 650V460H200V650Z'); over(round(186, 385, 95)); over('M525 560V450H660V590Z'); over('M500 452L592 368L685 452Z'); };
+    // two sets of rings, cut into quarters
+    const RINGS = [[290, 300, [70, 140, 210, 270]], [580, 570, [60, 120, 185]]];
+    const discs = () => { blank(); for (const [x, y, R] of RINGS) { [...R].reverse().forEach(r => over(round(x, y, r))); const r = R.at(-1); line(`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`); } };
+    // rays behind a stepped tower
+    const RAYS = 18, burst = () => { blank(); let d = ''; for (let i = 0; i <= RAYS; i++) { const a = Math.PI * i / RAYS; d += `M400 640L${400 - 1100 * Math.cos(a)} ${640 - 1100 * Math.sin(a)}`; } line(d, 5); g.fillStyle = `rgb(${PAPER})`; g.fillRect(0, 640, 800, 160); line('M0 640H800M0 780L50 690L100 780L150 690L200 780L250 690L300 780L350 690L400 780L450 690L500 780L550 690L600 780L650 690L700 780L750 690L800 780');
+      over('M300 640V430H500V640Z'); over('M330 430V290H470V430Z'); over('M360 290C360 170 440 170 440 290Z'); over('M392 200L400 60L408 200Z'); };
+    const pinks = Array.from({ length: 6 }, (_, k) => { const a = k * Math.PI / 3 - Math.PI / 2; return [400 + 150 * Math.cos(a), 330 + 150 * Math.sin(a), k % 2 ? '#e56a86' : 1]; });
+    // each picture: how to draw it, where "Fill it for me" puts color, and what to say
+    const SET = {
+      wave: { draw: wave, fills: [[700, 80, 3], [300, 200, 2], [270, 700, 1], [60, 760, 1], [660, 760, 2]], tap: 'One flat color, no shading. That is the whole trick.', done: 'Three flat colors and some bare paper. Change any area by tapping it.' },
+      lamp: { draw: panel, fills: [...pinks, [400, 330, 2], [250, 575, 3], [230, 620, '#79b65e'], [550, 575, 3], [570, 620, '#79b65e'], ...[[200, 80], [600, 80], [60, 300], [740, 300], [60, 560], [740, 560], [200, 750], [600, 750]].map((q, i) => [...q, ['#a5d3de', '#bfe0e2', '#84bfd2', '#cfe6da'][(i * 3) % 4]])], tap: "That's one pane. Make the one beside it a little different.", done: 'Look at the petals: two pinks, side by side, look more like glass than one would.' },
+      letter: { draw: letter, fills: [[120, 120, 1], [240, 400, 2], [55, 400, 2], [315, 400, 3], [385, 400, 1], [372, 300, 4], [372, 500, 4], [660, 160, 3], [660, 640, 3]], tap: 'Flat color, right up to the line. The ink edge will tidy it.', done: 'Gold behind, blue in front, red inside. Medieval artists used the same few colors again and again.' },
+      hills: { draw: hills, fills: [[300, 100, 3], [610, 180, 2], [30, 440, 5], [420, 445, 5], [750, 450, 5], [30, 610, 1], [400, 560, 1], [400, 750, 0], [186, 385, 0], [186, 600, 3], [590, 520, 2], [592, 420, 4]], tap: 'Does it feel right? That matters more than whether it looks right.', done: 'A red sky and a blue tree, and you can still tell what everything is.' },
+      discs: { draw: discs, fills: RINGS.flatMap(([x, y, R], c) => R.flatMap((r, i) => [0, 1, 2, 3].map(q => { const m = (r + (R[i - 1] || 0)) / 2, a = Math.PI / 4 + q * Math.PI / 2; return [x + m * Math.cos(a), y + m * Math.sin(a), [[1, 2], [5, 4], [3, 0], [2, 1]][(i + c) % 4][q % 2]]; }))).filter(([x, y], i) => i > 15 || Math.hypot(x - 580, y - 570) > 192), tap: 'Now color the piece next to it, and watch this one change.', done: 'Look where red meets green. The edge seems to buzz, though both colors are flat.' },
+      sunburst: { draw: burst, fills: [...Array.from({ length: RAYS }, (_, i) => { const a = Math.PI * (i + .5) / RAYS, r = Math.abs(Math.cos(a)) < .3 ? 590 : 380; return [400 - r * Math.cos(a), 640 - r * Math.sin(a), i % 2 ? 2 : 1]; }), [400, 540, 3], [400, 360, 3], [400, 270, 1], [400, 150, 1], ...Array.from({ length: 9 }, (_, i) => [i * 100 - (i === 8 ? 8 : -8), 700, 0]), ...Array.from({ length: 8 }, (_, i) => [50 + i * 100, 760, 5])], tap: 'Now find its twin on the other side and fill that too.', done: 'Two colors, taking turns, and the whole sky moves.' }
+    }, now = SET[P.pre] || SET.wave;
+    if (now !== SET.wave) { $('#clear').textContent = 'Start again'; $('#clear').onclick = () => { keep(); now.draw(); setMode(true); }; }
+    fill.onclick = () => { keep(); now.draw(); const im = g.getImageData(0, 0, 800, 800); now.fills.forEach(([x, y, c]) => bucket(x, y, C[c]?.[1] || c, im, false)); g.putImageData(im, 0, 0); setMode(true); msg(now.done); };
+    now.draw(); setMode(true); if (now !== SET.wave) sw[1].click();
   }
 
   if (P.mode === 'slice') {
@@ -121,6 +144,35 @@ function startPractice(P, $, view) {
     main.textContent = 'Add mist'; main.onclick = () => { const r = items.filter(i => i.p).at(-1); items.push({ mist: 1, y: r ? Math.max(...r.p.map(q => q[1])) + 40 : 400 }); draw(); msg('Mist is only bare paper color laid over the ink. Emptiness makes distance.'); };
     fill.textContent = 'Show me a range'; fill.onclick = () => { items.length = 0; items.push(range(300, 0, 130), range(400, 1, 120), range(510, 2, 110), { mist: 1, y: 560 }, range(650, 3, 90), range(780, 4, 70)); draw(); msg('Five inks, pale to dark. Only the tone changes, and the space opens up.'); };
     items.push(range(300, 0, 120)); draw();
+  }
+
+  if (P.mode === 'bar') {
+    const W = [['thick', 120], ['medium', 46], ['thin', 9]]; let w = 0, a = null, b = null;
+    const ends = it => { const dx = it.b[0] - it.a[0], dy = it.b[1] - it.a[1], d = Math.hypot(dx, dy); return d > it.w * .4 ? [it.a, it.b] : [[it.a[0] - it.w / 2, it.a[1]], [it.a[0] + it.w / 2, it.a[1]]]; };
+    const paint = it => { const [p, q] = ends(it); g.lineCap = 'butt'; g.lineWidth = it.w; g.strokeStyle = C[it.c][1]; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); };
+    basics(() => { paper('#f3f0e6'); items.forEach(paint); });
+    // bigger, darker and farther from the middle all count for more
+    const weigh = () => { let x = 0, y = 0; for (const it of items) { const [p, q] = ends(it), m = it.w * Math.hypot(p[0] - q[0], p[1] - q[1]) * [1, .8, .5, .85][it.c]; x += m * ((p[0] + q[0]) / 2 - 400); y += m * ((p[1] + q[1]) / 2 - 400); } x /= 2.6e6; y /= 2.6e6; const h = Math.abs(x) > Math.abs(y);
+      msg(items.length < 2 ? P.start : Math.hypot(x, y) < 1 ? 'That feels steady. Nothing is about to tip over.' : h ? `It leans to the ${x < 0 ? 'left' : 'right'}. Try something far out on the other side.` : `It's heavy at the ${y < 0 ? 'top' : 'bottom'}. Try something at the other end.`); };
+    drag(p => { a = p; b = p; }, p => { b = p; draw(); paint({ a, b, w: W[w][1], c: ci }); }, () => { if (a) { items.push({ a, b, w: W[w][1], c: ci }); draw(); weigh(); } a = null; });
+    const label = () => main.textContent = `Bar: ${W[w][0]}`; label(); main.onclick = () => { w = (w + 1) % 3; label(); };
+    const first = { a: [190, 400], b: [330, 270], w: 170, c: 0 };
+    fill.textContent = 'Show me one'; fill.onclick = () => { items.length = 0; items.push({ a: [230, 440], b: [400, 330], w: 190, c: 0 }, { a: [500, 520], b: [590, 462], w: 100, c: 0 }, { a: [190, 220], b: [380, 97], w: 60, c: 2 }, { a: [560, 250], b: [615, 215], w: 62, c: 2 }, { a: [640, 380], b: [740, 315], w: 20, c: 3 }, { a: [90, 640], b: [230, 550], w: 22, c: 3 }, { a: [260, 700], b: [480, 558], w: 14, c: 1 }, { a: [120, 760], b: [690, 60], w: 4, c: 1 }); draw(); msg('Everything leans the same way except one thin red line. Cover it with your finger and see what you lose.'); };
+    items.push(first); draw();
+  }
+
+  if (P.mode === 'tile') {
+    let last = null, group = 0; const S0 = 30, tint = (hex, j) => { const n = parseInt(hex.slice(1), 16), v = 1 + j * .2; return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(q => Math.min(255, q * v) | 0)})`; };
+    const paint = t => { g.save(); g.translate(t.x, t.y); g.rotate(t.a); g.fillStyle = tint(C[t.c][1], t.j); g.fillRect(-13, -13, 26, 26); g.restore(); };
+    basics(() => { paper('#d3c9b5'); items.forEach(paint); });
+    const add = (x, y, a, c = ci) => { const t = { x, y, a: a + rnd(-.06, .06), c, j: rnd(-1, 1), n: group }; items.push(t); paint(t); };
+    const near = () => { cv.classList.remove('far'); main.textContent = 'Step back'; main.setAttribute('aria-pressed', false); };
+    drag(p => { near(); group++; last = p; }, p => { let dx = p[0] - last[0], dy = p[1] - last[1], d = Math.hypot(dx, dy); while (d >= S0) { last = [last[0] + dx / d * S0, last[1] + dy / d * S0]; add(last[0], last[1], Math.atan2(dy, dx)); dx = p[0] - last[0]; dy = p[1] - last[1]; d = Math.hypot(dx, dy); } }, () => { if (items.length > 60) msg('Now step back and see if the rows join up.'); });
+    $('#undo').onclick = () => { const n = items.at(-1)?.n; while (items.length && items.at(-1).n === n) items.pop(); draw(); };
+    const ring = (r, c) => { const n = Math.floor(6.283 * r / S0); for (let i = 0; i < n; i++) { const t = i / n * 6.283; add(400 + r * Math.cos(t), 400 + r * Math.sin(t), t, typeof c === 'function' ? c(t) : c); } };
+    main.onclick = () => { const f = cv.classList.toggle('far'); main.textContent = f ? 'Come closer' : 'Step back'; main.setAttribute('aria-pressed', f); msg(f ? 'The gaps are gone. This is how it looks from the floor of a church.' : 'Up close it is separate pieces again.'); };
+    fill.onclick = () => { near(); group++; items.length = 0; draw(); add(400, 400, 0, 4); ring(31, 4); ring(63, 1); for (let r = 95; r < 250; r += 31) ring(r, t => Math.cos(t * 8) > (r - 150) / 110 ? (r > 180 ? 3 : 4) : 0); for (let r = 250; r < 570; r += 31) ring(r, r < 300 ? 2 : 0); draw(); msg('Every row bends around the middle. That is what makes the gold look like light coming off it.'); };
+    ring(63, 0); ring(95, 0); draw();
   }
 
   if (P.mode === 'mirror') {

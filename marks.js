@@ -5,8 +5,10 @@ function dab(g, x, y, deg, len, w, color, seed) {
   g.globalAlpha = .9; g.lineWidth = w * .8; const h = len / 2, bend = ((seed * 7 + x) % 9 - 4) / 110 * len;
   g.beginPath(); g.moveTo(-h, 0); g.quadraticCurveTo(0, bend, h, 0); g.stroke();
   g.lineWidth = Math.max(1, w * .12);
-  for (let i = -2; i < 3; i++) { const o = i * w * .19, j = ((i * 13 + seed * 5 + y) % 7) / 7 * h * .3; g.strokeStyle = i % 2 ? '#fff' : i ? '#0b2a33' : color; g.globalAlpha = i % 2 ? .08 : .07;
-    g.beginPath(); g.moveTo(-h + j, o); g.quadraticCurveTo(0, bend + o, h - j, o); g.stroke(); }
+  // the hairs of the brush: two light ones, then two dark ones
+  for (const k of [1, 2]) { g.strokeStyle = k === 1 ? '#fff' : '#0b2a33'; g.globalAlpha = k === 1 ? .08 : .07; g.beginPath();
+    for (const i of [-k, k]) { const o = i * w * .19, j = ((i * 13 + seed * 5 + y) % 7) / 7 * h * .3; g.moveTo(-h + j, o); g.quadraticCurveTo(0, bend + o, h - j, o); }
+    g.stroke(); }
   g.restore();
 }
 const trace = (g, p, k) => { g.moveTo(p[0] * k, p[1] * k); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i] * k, p[i + 1] * k); };

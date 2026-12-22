@@ -9,14 +9,17 @@
 <meta name="description" content="Learn one art style a day: where it came from, then how to make it yourself. For all skill levels.">
 <link rel="manifest" href="site.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Sans&family=Hedvig+Letters+Serif&display=swap">
+<link rel="preload" href="hedvig-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="hedvig-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Hedvig Letters Serif";src:url(hedvig-serif.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Hedvig Letters Sans";src:url(hedvig-sans.woff2) format("woff2");font-display:swap}
 /* The art is the only color. One family, one weight: size and space do the work that bold, boxes and rules usually do. */
 :root{color-scheme:light;--ink:#171717;--soft:#696969;--wash:#f3f3f3;--edge:max(24px,6vw);--serif:"Hedvig Letters Serif",Georgia,serif;--sans:"Hedvig Letters Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;font-weight:400;font-synthesis:none}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 var(--sans);overflow-x:clip}
-img{display:block;max-width:100%;transition:opacity .35s}img.wait{opacity:0}
+img{display:block;max-width:100%;height:auto;transition:opacity .35s}img.wait{opacity:0}
 h1,h2,h3,p,figure,ol,ul,dl,dd{margin:0;padding:0;text-wrap:pretty}ol,ul{list-style:none}
 h1,h2,h3{font-family:var(--serif);text-wrap:balance}
 h1{font-size:clamp(38px,4.6vw,64px);line-height:1.06;letter-spacing:-.018em}
@@ -72,12 +75,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .quiz{max-width:560px}.quiz div{margin:20px 0 14px;display:grid;gap:8px}.quiz button{width:100%;text-align:left;padding:13px 18px;background:var(--wash)}
 .quiz button.right{background:#000;color:#fff}.quiz button.wrong{color:var(--soft);text-decoration:line-through}
 .extra summary{display:inline-flex;gap:12px;align-items:center;min-height:48px;cursor:pointer;list-style:none;color:var(--soft)}.extra summary::-webkit-details-marker{display:none}.extra summary::after{content:"+";font-size:22px}.extra[open] summary::after{content:"–"}
-.extra>:not(summary){margin:14px 0 26px}dl{display:grid;gap:16px;max-width:56ch}dt{font:400 19px/1.3 var(--serif)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.pair img{width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:10px}
+.extra>:not(summary){margin:14px 0 26px}dl{display:grid;gap:16px;max-width:56ch}dt{font:400 19px/1.3 var(--serif)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.pair button{display:block;width:100%;cursor:zoom-in}.pair img{width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:10px}
 #sets{margin-top:10px}
 .rail{display:flex;gap:6px;max-width:1240px;margin:auto;padding:0 var(--edge)}.rail button{flex:1;min-height:30px;display:grid;align-items:center}.rail button::before{content:"";height:1px;background:#ccc}.rail .past-it::before{background:#000}.rail [aria-current]::before{background:#000;height:3px}
 .bench{padding-top:14px}.bench h1{font-size:clamp(30px,3.2vw,44px)}.bench .when{margin-bottom:-12px}
 .tools{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.sw{width:40px;height:40px;min-height:0;margin:2px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}.sw[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 4px #000}
-#pad{touch-action:none!important;cursor:crosshair;aspect-ratio:1;background:#f4f1ea;transition:filter .5s}#pad.far{filter:blur(26px)}#pad.tiny{transform:scale(.14)}
+#pad{touch-action:none!important;cursor:crosshair;aspect-ratio:1;background:#f4f1ea}#pad.far{filter:blur(26px)}#pad.tiny{transform:scale(.14)}
 .pic .over{position:absolute;inset:0;width:100%;height:100%;opacity:0}#pix,.over[src*=pixels]{image-rendering:pixelated}.lens{transform-origin:0 0;position:relative}.lens .det{position:absolute;opacity:0}
 .need{margin-top:14px;display:grid;gap:4px}.see{display:grid;gap:10px}
 .drop{position:relative;display:grid;place-items:center;text-align:center;aspect-ratio:4/3;background:var(--wash);cursor:pointer}.drop span{padding:20px}.drop small{display:block;font-size:14px;color:var(--soft);margin-top:4px}.drop img{width:100%;height:100%;object-fit:contain;position:absolute;background:#fff}
@@ -87,6 +90,11 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;color:v
 .opts span{display:flex;align-items:center;min-height:44px;padding:6px 16px;background:var(--wash)}.opts input:checked+span{background:#000;color:#fff}.opts input:focus-visible+span{outline:2px solid #000;outline-offset:3px}
 #box{width:min(480px,100% - 48px);max-height:calc(100% - 40px);border:0;padding:0;background:#fff;color:#000}#box[open]{display:grid;gap:28px;justify-items:start;animation:rise .25s ease-out}#box::backdrop{background:#fff}#box:has(.held){width:min(760px,100% - 48px)}
 .held{display:grid;gap:8px;width:100%}.held img{width:100%;max-height:62vh;object-fit:contain;object-position:left;margin-bottom:14px}.held .tools{margin-top:14px}
+/* a picture opened large */
+#glass{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;color:inherit;overflow:hidden}#glass[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;animation:rise .2s ease-out}#glass::backdrop{background:#fff}
+.stage{display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:zoom-in;padding:max(16px,env(safe-area-inset-top)) 16px 0;user-select:none;-webkit-user-select:none}.stage.in{cursor:grab}.stage.in:active{cursor:grabbing}.stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;grid-area:1/1;min-height:0;-webkit-user-drag:none}
+.under{position:relative;background:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 32px;padding:12px var(--edge) max(12px,env(safe-area-inset-bottom))}.under p{max-width:60ch}.under .btn{margin:0 0 0 24px}.under .btn:first-child{margin-left:0}
+.load.still{position:static;min-height:60vh}
 /* the account page */
 #kept{margin-top:10px;max-width:50ch}
 .acct form{display:grid;gap:22px;max-width:400px;margin:34px 0 26px;justify-items:start}.acct .go{margin-top:6px}.acct .tools{margin:26px 0 10px}.acct .tools .btn{margin-right:24px;text-decoration:underline;text-underline-offset:5px}.acct .extra{margin-top:30px;max-width:50ch}
@@ -127,23 +135,12 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;color:v
 <div id="pull" hidden></div><div id="toast" role="status" hidden></div><dialog id="box" aria-labelledby="box-title"></dialog>
 <footer id="foot" hidden><button class="btn plain" id="back">Back</button><button class="btn go" id="next">Next</button></footer>
 
-<script src="base.js?v=1797911958"></script>
-<script src="marks.js?v=1797911958"></script>
-<script src="calendar.js?v=1797911958"></script>
-<script src="theme.js?v=1797911958"></script>
-<script src="lesson-impressionism.js?v=1797911958"></script>
-<script src="lesson-ukiyo-e.js?v=1797911958"></script>
-<script src="lesson-pop-art.js?v=1797911958"></script>
-<script src="lesson-post-impressionism.js?v=1797911958"></script>
-<script src="lesson-chinese-ink-landscape.js?v=1797911958"></script>
-<script src="lesson-pointillism.js?v=1797911958"></script>
-<script src="lesson-islamic-geometric-design.js?v=1797911958"></script>
-<script src="lesson-cubism.js?v=1797911958"></script>
-<script src="lesson-art-nouveau.js?v=1797911958"></script>
-<script src="lesson-pixel-art.js?v=1797911958"></script>
-<script src="lesson-tiffany-lamp.js?v=1797911958"></script>
-<script src="practice.js?v=1797911958"></script>
-<script src="ui.js?v=1797911958"></script>
-<script src="account.js?v=1797911958"></script>
-<script src="app.js?v=1797911958"></script>
+<script src="base.js?v=1797913311"></script>
+<script src="marks.js?v=1797913311"></script>
+<script src="calendar.js?v=1797913311"></script>
+<script src="theme.js?v=1797913311"></script>
+<script src="lessons.js?v=1797913311"></script>
+<script src="ui.js?v=1797913311"></script>
+<script src="account.js?v=1797913311"></script>
+<script src="app.js?v=1797913311"></script>
 </body></html>

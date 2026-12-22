@@ -8,9 +8,15 @@ const PLAN = {
   5: ['pop-art', "It's the day after Christmas and the stores are packed again. Pop artists looked at all that shopping and saw something worth painting."],
   6: ['islamic-geometric-design', 'The astronomer Johannes Kepler was born on this day in 1571. He worked out which flat shapes fit together around a point. Makers of patterns like this one had been putting that to use for centuries.'],
   7: ['cubism', 'On this day in 1895, a Paris audience paid to watch the Lumière brothers\' moving pictures. About twelve years later, painters in the same city tried to fit several views into one picture that stands still.'],
+  8: ['illuminated-letters', 'On this day in 1170, the archbishop Thomas Becket was killed inside Canterbury Cathedral. Before that century was out, artists were painting the scene into books made by hand.'],
+  9: ['suprematism', 'On this day in 1915, you could walk into a gallery in Petrograd and see a plain black square hanging where a holy picture should be. The show was in its second week.'],
   10: ['pointillism', "New Year's Eve. Fireworks make a picture out of dots of colored light. Seurat did it with dots of paint."],
   11: ['art-nouveau', "On New Year's morning in 1895, Paris woke up to Alphonse Mucha's first poster for Sarah Bernhardt, pasted up all over the city. It made his name."],
-  12: ['ukiyo-e', "In Japan, the first dream of the new year is supposed to tell your luck, and tonight is the night for it. The best thing to dream about is Mount Fuji. It's in this picture, if you look."]
+  12: ['ukiyo-e', "In Japan, the first dream of the new year is supposed to tell your luck, and tonight is the night for it. The best thing to dream about is Mount Fuji. It's in this picture, if you look."],
+  13: ['expressionism', 'The painter August Macke was born on this day in 1887. This horse is by his close friend Franz Marc. Both of them used color to show how things feel.'],
+  14: ['orphism', 'Isaac Newton was born on this day in 1643. He took the colors of the rainbow and bent them into a circle. Two centuries later, painters in Paris were still going round and round with it.'],
+  15: ['art-deco', 'Work on the Golden Gate Bridge started on this day in 1933. Its towers are Art Deco, the same style as this one, on the other side of the country.'],
+  16: ['byzantine-mosaic', "It's Three Kings' Day. These are the three kings, on a church wall in Italy, and they have been carrying those gifts for about 1,450 years."]
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
