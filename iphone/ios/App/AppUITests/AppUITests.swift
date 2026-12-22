@@ -81,7 +81,7 @@ final class AppUITests: XCTestCase {
     func test5OtherPages() throws {
         app.launch(); tap("Sketchbook"); sleep(1); tap("Settings"); sleep(1); app.swipeUp(); sleep(1); snap("30 Settings")
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'subscription'")).firstMatch.exists)
-        tap("Past lessons"); sleep(1); snap("31 Past lessons")
+        tap("All lessons"); sleep(1); snap("31 All lessons")
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'subscription'")).firstMatch.exists)
         tap("Today"); sleep(1); app.swipeUp(); tap("Privacy"); sleep(5); snap("32 Privacy")
         app.terminate(); app.launch(); tap("Sign up"); _ = find("Create an account"); sleep(1); snap("33 Sign up")

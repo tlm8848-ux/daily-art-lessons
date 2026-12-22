@@ -6,7 +6,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // One lesson a day, the same for everyone, new at midnight where you are. Lesson 1 was December 21, 2026.
-const AHEAD = 48, DAY1 = [2026, 11, 21];
+// Everyone can see which lessons come in the next SOON days (eight fills the rows), and every past one, but not open them.
+const AHEAD = 48, SOON = 8, DAY1 = [2026, 11, 21];
 const dayNow = () => { const n = new Date(); return Math.max(0, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(...DAY1)) / 864e5)); };
 const dateOf = n => new Date(DAY1[0], DAY1[1], DAY1[2] + n);
 const lessonOf = n => { const { id } = dayPlan(n); return LESSONS.find(l => l.id === id); };
@@ -86,7 +87,7 @@ function cover(n) {
   view.innerHTML = `<section class="wall"><figure><img ${picture(l.img, '46vw', '230px')} fetchpriority="high" alt="${esc(l.alt)}"></figure>
   <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
   ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><button class="quiet" id="share">Share my piece</button><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}<button class="quiet" id="share">Share this lesson</button>`}</div></section>${LEGAL}`;
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>${S.book.length || me.read ? '' : '<p class="small new">New here? There is one art style a day. Read its story, then make your own on paper, step by step. It takes about 20 minutes, and beginners are welcome.</p>'}<button class="quiet" id="share">Share this lesson</button>`}<a class="quiet" id="all" href="#past">See what's coming up</a></div></section>${LEGAL}`;
   $('#share').onclick = () => done ? share(done) : invite(n);
   if (Phone && !S.remind) { $('#start').insertAdjacentHTML('afterend', '<button class="quiet" id="remind">Remind me every day</button>'); $('#remind').onclick = () => askRemind(() => cover(n)); }
 }
@@ -103,7 +104,7 @@ sketchbook() {
   view.innerHTML = `<section class="page"><h1>${Account.title()}</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}${piece(TODAY) ? ` Tomorrow\'s opens in <span id="wait">${wait()}</span>.` : ''}</p><p class="small" id="kept">${Account.line()}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
   ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
-  <p class="on"><a class="quiet" href="#past">${every() ? 'All lessons' : 'Past lessons'}</a></p>
+  <p class="on"><a class="quiet" href="#past">All lessons</a></p>
   <details class="extra" id="sets"><summary>Settings</summary>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
   ${Phone ? `<div class="hour"><label class="check"><input type="checkbox" id="bell"${S.remind?.on ? ' checked' : ''}>Daily reminder</label><input type="time" id="hour" value="${S.remind?.at || '18:00'}" aria-label="Reminder time" required${S.remind?.on ? '' : ' hidden'}></div>` : ''}
   <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations${Phone ? '' : ' on phones that support them'}</label></details></section>${LEGAL}`;
@@ -114,14 +115,20 @@ sketchbook() {
   view.querySelectorAll('[data-loose]').forEach(b => b.onclick = () => show(S.book[+b.dataset.loose]));
 },
 past(want) {
-  const all = S.own || Account.sub();
-  const l = want >= 0 ? lessonOf(want) : null, last = every() ? TODAY + AHEAD - 1 : TODAY - 1, days = [...Array(last + 1).keys()].filter(n => n !== TODAY); if (!every()) days.reverse();
-  view.innerHTML = `<section class="page"><h1>${every() ? 'All lessons' : 'Past lessons'}</h1>
+  const all = every() || Account.sub(), openTo = n => every() || Account.sub() && n < TODAY, short = { month: 'long', day: 'numeric' };
+  const soon = [...Array(every() ? AHEAD - 1 : SOON).keys()].map(i => TODAY + 1 + i), gone = [...Array(TODAY).keys()].reverse();
+  const tile = n => { const l = lessonOf(n), inside = `<img ${picture(l.img, '220px', '44vw')} style="object-position:${l.pos || '50% 50%'}" loading="lazy" alt=""><time>${say(n, { weekday: 'short', ...short })}${piece(n) ? ', made' : ''}</time><b>${l.style}</b>`;
+    return `<li${n === want ? ' class="want"' : ''}>${openTo(n) ? `<a href="#day-${n}">${inside}</a>` : `<button data-shut="${n}">${inside}</button>`}</li>`; };
+  view.innerHTML = `<section class="page"><h1>All lessons</h1>
   ${S.own ? '<p class="sum">Testing view. Every lesson is open on this device, including the ones still to come.</p><button class="btn" id="own-off">Turn off testing view</button>'
-  : every() ? '<p class="sum">Your account opens every lesson, including the ones still to come.</p>' : all ? `<p class="sum">${Phone ? 'Your account' : 'Your subscription'} opens every past lesson.</p>` : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}${Phone ? 'Each lesson is open on its own day, until midnight.' : 'Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.'}</p>`}
-  ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : all ? (n > TODAY ? 'Coming up' : 'Open') : Phone ? 'Closed' : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${all ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
-  <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
+  : every() ? '<p class="sum">Your account opens every lesson, including the ones still to come.</p>' : ''}
+  <h2>Coming up</h2>${every() ? '' : '<p>Each lesson opens on its own day, at midnight.</p>'}<ol class="days">${soon.map(tile).join('')}</ol>
+  <h2>Past</h2>${all ? (every() ? '' : `<p>${Phone ? 'Your account' : 'Your subscription'} opens every past lesson.</p>`) : gone.length ? `<p>${Phone ? 'Each lesson is open on its own day, until midnight.' : 'Each lesson is free on its own day. Later on, a subscription will open the ones you missed, so you can fill those pages in.'}</p>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}${gone.length ? `<ol class="days">${gone.map(tile).join('')}</ol>` : ''}
+  <p class="on"><a class="quiet" href="#${tab}">${tab === 'today' ? "Back to today's lesson" : 'Back to your sketchbook'}</a></p></section>`;
+  view.querySelectorAll('[data-shut]').forEach(b => b.onclick = () => { const n = +b.dataset.shut; UI.toast(n > TODAY ? `${lessonOf(n).style} opens ${n === TODAY + 1 ? 'tomorrow' : 'on ' + say(n)}.` : `${lessonOf(n).style} was open on ${say(n, short)}.${Phone ? '' : ' Past lessons are locked for now.'}`); });
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
+  // coming from a gap in the sketchbook: go to that day
+  if (want >= 0) requestAnimationFrame(() => { const w = view.querySelector('.want'); if (w) { w.scrollIntoView({ block: 'center' }); w.firstChild.click(); } });
 },
 account() { Account.page(); }};
 
@@ -249,11 +256,11 @@ make(l, n, dir = 0) {
 
 const fetchLesson = l => Promise.all([l.steps || script(`lesson-${l.id}.js`), window.startPractice || script('practice.js')]);
 const nav = { next: null, back: null }, TABS = ['today', 'sketchbook'], places = {};
-let from = null;
+let from = null, tab = 'today';
 function read() {
   const h = location.hash.slice(1); if (h === 'sketchbook' || h === 'you') return { page: 'sketchbook', d: 1 }; if (h === 'past' || h === 'account') return { page: h, d: 2 };
   const m = h.match(/^(?:day-(\d{1,5}))?-?(history|make)?$/), n = m?.[1] ? +m[1] : TODAY, part = m?.[2];
-  if (!open(n)) return n < TODAY ? { page: 'past', want: n, d: 2 } : { page: 'today', d: 0 };
+  if (!open(n)) return n <= TODAY + SOON ? { page: 'past', want: n, d: 2 } : { page: 'today', d: 0 };
   return part ? { n, part, d: part === 'make' ? 21 : 20 } : n === TODAY ? { page: 'today', d: 0 } : { n, d: 3 };
 }
 function go() {
@@ -261,9 +268,10 @@ function go() {
   if (!/(history|make)$/.test(location.hash)) TODAY = dayNow();
   const w = read(), h = location.hash, n = w.page === 'today' ? TODAY : w.n, dir = from ? Math.sign(w.d - from.d) : 0;
   if (from) places[from.h] = scrollY;
+  if (w.page === 'today' || w.page === 'sketchbook') tab = w.page; else if (w.want < TODAY) tab = 'sketchbook';
   if (w.part && cur !== n) { cur = n; photo = piece(n)?.img || null; }
   document.body.classList.toggle('lesson', !!w.part); $('#bar').hidden = $('#foot').hidden = !w.part;
-  document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : w.page === 'account' ? '' : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : w.page === 'account' ? '' : w.page === 'past' ? tab : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (w.part) {
     $('#crumbs').innerHTML = [['history', 'History'], ['make', 'Make']].map(x => `<li><a href="#${link(n, x[0])}"${x[0] === w.part ? ' aria-current="step"' : ''}>${x[1]}</a></li>`).join('');
     $('#bar .icon').href = '#' + link(n); const l = lessonOf(n);
@@ -278,7 +286,7 @@ $('#next').onclick = () => nav.next?.(); $('#back').onclick = () => nav.back?.()
 const UPTO = { 1: 'today', 2: 'sketchbook', 3: 'past' };
 // the last screen of a lesson saves your piece, so that takes a real tap
 const can = dir => { const w = read(); return w.part ? dir < 0 || w.part === 'history' || at(w.n).m < 7 : dir < 0 ? w.d > 0 : w.d === 0; };
-const turn = dir => { const w = read(); if (w.part) $(dir > 0 ? '#next' : '#back').click(); else location.hash = dir > 0 ? 'sketchbook' : UPTO[w.d]; };
+const turn = dir => { const w = read(); if (w.part) $(dir > 0 ? '#next' : '#back').click(); else location.hash = dir > 0 ? 'sketchbook' : w.page === 'past' ? tab : UPTO[w.d]; };
 UI.gesture({ can, turn, refresh, canPull: () => !read().part });
 addEventListener('keydown', e => { const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!dir || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || box.open || e.target.closest('input,select,textarea')) return; if (read().part && can(dir)) { e.preventDefault(); turn(dir); } });
 const up = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
