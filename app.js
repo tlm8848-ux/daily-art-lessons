@@ -49,11 +49,11 @@ let photo = null, stop = () => {}, cur = null;
 
 const radios = (name, list, on, legend) => `<fieldset><legend>${legend}</legend><div class="opts">${list.map(o =>
   `<label><input type="radio" name="${name}" id="${name}-${o.id}" value="${o.id}"${o.id === on ? ' checked' : ''}><span>${o.name}</span></label>`).join('')}</div></fieldset>`;
-const setup = () => `${lv().name}, ${(MATERIALS.find(m => m.id === S.mat) || MATERIALS[0]).name.replace(/^./, c => c.toLowerCase())}`;
-// asks for level and materials once, just before the first piece, and again only from "Change"
+const WITH = { any: 'whatever you have', lead: 'just a pencil', pencil: 'colored pencils or pastels', paint: 'paint', screen: 'a tablet or phone' };
+// asks what you will use at the start of each lesson, and your level the first time; both come back from "Change"
 const box = $('#box');
-function ask(label, done) {
-  box.innerHTML = `<h2 id="box-title">Before you begin</h2>${radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, 'What will you use?')}<button class="btn go">${label}</button>`;
+function ask(label, done, what = 'both') {
+  box.innerHTML = `<h2 id="box-title">${what === 'mat' ? 'What will you use today?' : 'Before you begin'}</h2>${what === 'mat' ? '' : radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, what === 'mat' ? 'Every step is written for what you pick.' : 'What will you use today? Every step is written for what you pick.')}<button class="btn go">${label}</button>`;
   let ok = false; box.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; save(); });
   box.querySelector('.go').onclick = () => { ok = true; box.close(); }; box.onclose = () => { if (ok) { S.asked = true; save(); done(); } };
   box.showModal(); box.querySelector('.go').focus({ focusVisible: false });
@@ -147,7 +147,7 @@ history(l, n) {
   dots.forEach((b, i) => b.onclick = () => pick(i)); pick(0);
   const bs = [...view.querySelectorAll('.quiz button')]; bs.forEach((b, k) => b.onclick = () => { bs.forEach((x, j) => x.className = j === k ? (k === q.c ? 'right' : 'wrong') : ''); view.querySelector('.quiz>p').textContent = k === q.c ? `Yes. ${q.why}` : 'Not quite. Have another go.'; UI.buzz(k === q.c ? 12 : 40); });
   $('#next').textContent = 'Make one';
-  nav.next = () => { const on = () => { at(n).read = true; save(); location.hash = link(n, 'make'); }; S.asked ? on() : ask('Make it', on); };
+  nav.next = () => { const on = () => { at(n).read = true; save(); location.hash = link(n, 'make'); }; at(n).with || at(n).m ? on() : ask('Make it', () => { at(n).with = true; on(); }, S.asked ? 'mat' : 'both'); };
   nav.back = () => location.hash = link(n);
   const d = $('#drain'), im = $('#main-pic'); let used = false;
   const fit = () => { im.closest('.pic')?.style.setProperty('--r', im.naturalWidth / im.naturalHeight); if (t.type === 'pix') d.oninput(); }; 
@@ -165,8 +165,8 @@ history(l, n) {
 make(l, n, dir = 0) {
   stop(); stop = () => {}; const me = at(n); me.read = true; me.m = Math.max(0, Math.min(7, me.m || 0)); save();
   const to = k => { const was = me.m; me.m = k; save(); scrollTo(0, 0); if (was > 0 && was < 7 && k > 0 && k < 7) { turnTo(k); UI.enter(Math.sign(k - was)); } else { step.make(l, n); UI.waitFor(view); UI.enter(Math.sign(k - was)); } };
-  // with just a pencil, colors become light, medium and dark: lessons can say how in their own words, and the demo turns gray
-  const lead = S.mat === 'lead', li = LEVELS.indexOf(lv()), title = s => lead && s.leadT || s.t;
+  // each step is written for the materials the person picked; with just a pencil, colors become light, medium and dark and the demo turns gray
+  const mat = S.mat, lead = mat === 'lead', li = LEVELS.indexOf(lv()), M = l.mats?.[mat] || {}, title = s => s.name?.[mat] || s.t;
   const NAMES = k => k ? k < 7 ? `Step ${k}: ${title(l.steps[k - 1])}` : 'Finish' : 'Warm-up';
   const rail = () => `<div class="rail" role="group" aria-label="Parts of making it">${[...Array(8).keys()].map(k => `<button aria-label="${esc(NAMES(k))}"></button>`).join('')}</div>`;
   const mark = () => view.querySelectorAll('.rail button').forEach((b, k) => { b.className = k < me.m ? 'past-it' : ''; k === me.m ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.onclick = () => to(k); });
@@ -178,12 +178,12 @@ make(l, n, dir = 0) {
     <div class="tools">${p.colors.map((c, i) => `<button class="sw" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${!i}"></button>`).join('')}</div>
     <div class="tools"><button class="btn" id="act" aria-pressed="false">Step back</button><button class="btn plain" id="undo">Undo</button><button class="btn plain" id="clear">Clear</button><button class="btn plain" id="fill">Fill it for me</button></div></div>
     <div class="lead"><p>${p.drills[lv().id]}</p><p id="msg" aria-live="polite">${p.start}</p>
-    <div class="need"><h3>For your piece, you need</h3><p>${lead ? l.lead?.kit || 'A pencil, an eraser and a sheet of paper. Where a step names a color, shade that part light, medium or dark instead.' : l.kit[S.mat] || l.kit.any}</p><p class="small">Set for: ${setup()}. <button id="change">Change</button></p></div></div></section>`;
+    <div class="need"><h3>You need</h3><p>${M.kit || l.kit[mat] || 'A pencil, an eraser and a sheet of paper. Where a step names a color, shade that part light, medium or dark instead.'}</p><p class="small">The steps are written for ${WITH[mat] || WITH.any}, and for someone ${['new to art', 'with some practice', 'experienced'][li]}. <button id="change">Change</button></p></div></div></section>`;
     startPractice(p, $, view); $('#change').onclick = () => ask('Done', () => step.make(l, n)); $('#next').textContent = 'Go to step 1';
   } else if (me.m < 7) {
     view.innerHTML = `${rail()}<section class="bench"><div class="art"><div class="pic"><canvas id="easel"${lead ? ' class="gray"' : ''} width="1200" height="930" role="img" aria-label="Step by step demonstration of the finished piece"></canvas><div class="load" id="busy">${UI.ring()}</div></div>
     <div class="tools"><button class="btn plain" id="replay">Replay this step</button><button class="btn plain" id="whole">Show finished</button></div></div>
-    <div class="lead" aria-live="polite"><p class="when" id="sn"></p><h1 id="st"></h1><p id="sd"></p><ol id="how"></ol><p id="sk"></p>${/any|lead|pencil/.test(S.mat) ? '<p><button class="quiet" id="shade">How to shade</button></p>' : ''}<p id="sm" class="small"></p></div></section>`;
+    <div class="lead" aria-live="polite"><p class="when" id="sn"></p><h1 id="st"></h1><p id="sd"></p><div id="how"></div><p id="sk"></p>${/any|lead|pencil/.test(mat) ? '<p><button class="quiet" id="shade">How to shade</button></p>' : ''}<p id="sm" class="small"></p></div></section>`;
     const cv = $('#easel'), g = cv.getContext('2d', { alpha: false }), shots = []; let D = null, raf = 0, K = 3, full = 0;
     const size = () => { K = Math.min(3, Math.max(1.5, cv.clientWidth * devicePixelRatio / D.w)); cv.width = Math.round(D.w * K); cv.height = Math.round(D.h * K); };
     const wipe = () => { g.fillStyle = D.base; g.fillRect(0, 0, cv.width, cv.height); };
@@ -196,24 +196,24 @@ make(l, n, dir = 0) {
       const f = t => { t0 ||= t; const want = Math.min(a.length, Math.ceil((t - t0) / dur * a.length)), end = performance.now() + 9; while (i < want && performance.now() < end) { drawMark(g, a[i], K, i, D.steps); i++; }
         if (i < a.length) raf = requestAnimationFrame(f); else shoot(k + 1); }; raf = requestAnimationFrame(f); }); };
     turnTo = k => { const s = l.steps[k - 1]; mark();
-      $('#sn').textContent = `Step ${k} of 6, ${S.mat === 'screen' ? 'in your drawing app' : 'on your own paper'}`; $('#st').textContent = title(s);
-      const say = lead && s.lead?.[li] || s[lv().id], how = li ? null : lead && s.leadHow || s.how, tip = lead ? how || s.lead?.[li] || !/colou?r|paint|ink|red|blue|green|yellow|orange|pink|purple|brown|gold|white|black/i.test(say) ? '' : 'With one pencil, copy the light, medium and dark you see in the picture.' : s.kit[S.mat] || '';
-      $('#sd').textContent = say; $('#how').innerHTML = (how || []).map(t => `<li>${t}</li>`).join(''); $('#how').hidden = !how; $('#sk').textContent = tip; $('#sk').hidden = !tip;
-      $('#sm').textContent = `About ${s.min[LEVELS.indexOf(lv())]} minutes.${k === 1 ? ' ' + l.demoNote : ''}`; $('#next').textContent = k < 6 ? `Go to step ${k + 1}` : "I'm finished"; play(k - 1); };
+      $('#sn').textContent = `Step ${k} of 6, ${mat === 'screen' ? 'in your drawing app' : 'on your own paper'}`; $('#st').textContent = title(s);
+      const say = s.say?.[mat]?.[li] || s[lv().id], how = s.by?.[mat], own = how || s.say?.[mat]?.[li], tip = !li && how ? '' : lead ? own || !/colou?r|paint|ink|red|blue|green|yellow|orange|pink|purple|brown|gold|white|black/i.test(say) ? '' : 'With one pencil, copy the light, medium and dark you see in the picture.' : s.kit[mat] || '', moves = (how || []).map(t => `<li>${t}</li>`).join('');
+      $('#sd').textContent = say; $('#how').innerHTML = !how ? '' : li ? `<details class="extra"><summary>The same step, move by move</summary><ol>${moves}</ol></details>` : `<ol>${moves}</ol>`; $('#how').hidden = !how; $('#sk').textContent = tip; $('#sk').hidden = !tip;
+      $('#sm').innerHTML = `About ${s.min[li]} minutes. Written for ${WITH[mat] || WITH.any}. <button id="swap">Change</button>${k === 1 ? '<br>' + l.demoNote : ''}`; $('#swap').onclick = () => ask('Done', () => step.make(l, n), 'mat'); $('#next').textContent = k < 6 ? `Go to step ${k + 1}` : "I'm finished"; play(k - 1); };
     if ($('#shade')) $('#shade').onclick = shading; $('#replay').onclick = () => play(me.m - 1); $('#whole').onclick = () => D && paint(6); stop = () => cancelAnimationFrame(raf);
     const ready = () => { if (!cv.isConnected) return; $('#busy')?.remove(); D = DEMOS[l.id]; if (lead && D.lead) { const [k, cut, marks] = D.lead; D = { ...D, steps: D.steps.map((a, i) => i === k ? [...marks, ...a.slice(cut)] : a) }; } cv.parentNode.style.setProperty('--r', D.w / D.h); cv.style.aspectRatio = D.w + '/' + D.h; size(); play(me.m - 1); };
     turnTo(me.m);
-    if (DEMOS[l.id]) ready(); else script(`demo-${l.id}.js`).then(ready, () => { $('#busy')?.remove(); $('#sm').textContent += ' The demo picture could not load, but the steps still work.'; });
+    if (DEMOS[l.id]) ready(); else script(`demo-${l.id}.js`).then(ready, () => { $('#busy')?.remove(); $('#sm').append(' The demo picture could not load, but the steps still work.'); });
   } else {
     view.innerHTML = `${rail()}<section class="bench"><div class="art"><label class="drop" id="drop"></label></div>
-    <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${(lead && l.lead?.checks || l.checks).map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${lead && l.lead?.next?.[li] || l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
+    <div class="lead"><h1>Hang it up</h1><p>Prop your piece up, walk across the room and turn around. Can you see these?</p><ul class="see">${(M.checks || l.checks).map(c => `<li>${c}</li>`).join('')}</ul><p class="small">${M.next?.[li] || l.next[lv().id]}</p><p id="err" role="alert"></p></div></section>`;
     const drop = $('#drop'), paint = () => { drop.innerHTML = `${photo ? `<img src="${photo}" alt="Your piece">` : `<span>Add a photo of your piece<small>You can also skip this and add one later.${CAMERA ? `<br>${CAMERA}` : ''}</small></span>`}<input type="file" id="photo-file" accept="image/*" aria-label="Add a photo of your piece">`;
       $('#photo-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; drop.firstElementChild.outerHTML = UI.ring('Opening your photo'); $('#err').textContent = ''; try { photo = await readPhoto(f); } catch { $('#err').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; } paint(); }; };
     paint(); $('#next').textContent = 'Put it in my sketchbook';
   }
   const keep = () => {
     if (n > TODAY) { location.hash = 'past'; UI.toast('This lesson hasn\'t come up yet, so it won\'t go in your sketchbook.'); return; }
-    const was = piece(n), i = S.book.indexOf(was), b = { day: n, style: l.style, level: lv().name, date: say(n, { month: 'long', day: 'numeric', year: 'numeric' }), img: photo, cloud: !!was?.cloud && !photo?.startsWith('data:') };
+    const was = piece(n), i = S.book.indexOf(was), b = { day: n, style: l.style, mat, level: lv().name, date: say(n, { month: 'long', day: 'numeric', year: 'numeric' }), img: photo, cloud: !!was?.cloud && !photo?.startsWith('data:') };
     if (was) S.book[i] = b; else S.book.unshift(b);
     S.from = Math.min(S.from, n); save();
     if (saveFailed) { if (was) S.book[i] = was; else S.book.shift(); save(); $('#err').textContent = 'This browser has no room left. Remove an older piece from your sketchbook, or save without a photo.'; $('#err').scrollIntoView({ block: 'center' }); return; }
