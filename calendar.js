@@ -19,7 +19,13 @@ const PLAN = {
   16: ['byzantine-mosaic', "It's Three Kings' Day. These are the three kings, on a church wall in Italy, and they have been carrying those gifts for about 1,450 years."],
   17: ['baroque', 'On this night in 1610, Galileo pointed a telescope at Jupiter and saw small points of light in the dark beside it. Ten years earlier, in Rome, Caravaggio had been doing his own work with light and darkness.'],
   18: ['fresco', 'Giotto died on this day in 1337. The people he painted on this wall have real weight, and painters have been learning from them ever since.'],
-  19: ['cyanotype', 'On this day in 1839, scientists in Paris heard about a way to make light draw a picture. Four years later, Anna Atkins was filling a book with pictures drawn by the sun.']
+  19: ['cyanotype', 'On this day in 1839, scientists in Paris heard about a way to make light draw a picture. Four years later, Anna Atkins was filling a book with pictures drawn by the sun.'],
+  20: ['greek-vase-painting', 'Tintin first appeared on this day in 1929, in a Belgian newspaper. Flat figures, clean lines, words coming out of their mouths. A potter in Athens had already done all of that about 2,500 years earlier.'],
+  21: ['mannerism', 'Parmigianino was born on this day in 1503. At 21 he painted himself in a round mirror, giant hand and all.'],
+  22: ['watercolor', 'John Singer Sargent was born on this day in 1856. Portraits made him rich. This is what he painted when he could do as he liked.'],
+  23: ['korean-folk-painting', 'It is Korean American Day. On January 13, 1903, about a hundred people from Korea landed in Honolulu to start new lives. The magpie in this picture stands for good news.'],
+  24: ['indian-court-painting', 'Today is Makar Sankranti, and the sky over Jaipur is full of kites. This lady, painted in the same part of India, has a toy on a string of her own.'],
+  25: ['egyptian-tomb-painting', 'Egypt opened the High Dam at Aswan on this day in 1971. Whole temples had been moved out of the way of the water. This garden, from a tomb farther down the Nile, has a story about moving too.']
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
