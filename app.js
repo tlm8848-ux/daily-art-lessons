@@ -30,7 +30,7 @@ const at = n => S.D[n] ||= { read: false, m: 0 };
 const lv = () => LEVELS.find(l => l.id === S.level) || LEVELS[0];
 const open = n => n === TODAY || n < TODAY && Account.sub() || !!S.own && n < TODAY + AHEAD;
 const link = (n, part) => n === TODAY ? part || 'today' : `day-${n}${part ? '-' + part : ''}`;
-const HOME = 'https://tlm8848-ux.github.io/daily-art-lessons/';
+const HOME = 'https://daybrush.art/';
 // sends a finished piece wherever the person picks; where a browser can't do that, copies a line and the link instead
 async function share(b) {
   const text = `I made today's piece on Daybrush: ${b.style}.`.replace("today's", b.day === TODAY ? "today's" : 'a'), d = { title: 'Daybrush', text, url: HOME };
