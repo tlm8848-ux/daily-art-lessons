@@ -52,7 +52,7 @@ const UI = (() => {
     if (!file) { if (glass?.open) glass.close(); return; }
     if (!glass) { glass = document.createElement('dialog'); glass.id = 'glass'; document.body.append(glass); }
     glass.innerHTML = `<div class="stage"><img ${picture(file, '100vw', '300vw')} draggable="false"></div><div class="under"><p class="small"></p><div class="tools"><button class="btn" id="closer">Zoom in</button><button class="btn" id="shut-glass">Close</button></div></div>`;
-    const stage = glass.querySelector('.stage'), im = stage.firstChild, more = glass.querySelector('#closer'); im.alt = alt; glass.querySelector('p').textContent = cap;
+    const stage = glass.querySelector('.stage'), im = stage.firstChild, more = glass.querySelector('#closer'); im.alt = alt; glass.querySelector('p').innerHTML = cap;
     let k = 1, x = 0, y = 0, moved = false, gap = 0; const fingers = new Map();
     const put = ease => { const r = stage.getBoundingClientRect(), mx = Math.max(0, (im.offsetWidth * k - r.width) / 2), my = Math.max(0, (im.offsetHeight * k - r.height) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
       im.style.transition = ease && !calm.matches ? 'transform .25s ease-out' : 'none'; im.style.transform = `translate(${x}px,${y}px) scale(${k})`; stage.classList.toggle('in', k > 1); more.textContent = k > 1 ? 'Zoom out' : 'Zoom in'; };

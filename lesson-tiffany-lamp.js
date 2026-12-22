@@ -8,7 +8,7 @@ LESSONS.push({
       'Then in 2005 a pile of old family letters turned up. They were written by Clara Driscoll, who ran the Women\'s Glass Cutting Department at his New York workshop. In them she describes designing some of the best-loved lamps, with about 35 women choosing and cutting the glass.',
       'People often call these lamps Victorian. The first ones just make it: Queen Victoria reigned until January 1901. The style, though, is Art Nouveau, with its plants, insects and curving lines.'],
     img: 'lamp-off.jpg', alt: 'The same lamp in a dark room, with its light turned off',
-    by: 'The Wisteria lamp. We darkened the photo to show it switched off.',
+    by: 'The Wisteria lamp. Photo by <a href="https://commons.wikimedia.org/wiki/File:Wisteria_Tiffany_Studios_Lamp.jpg" target="_blank" rel="noopener">Fopseh</a>. We cropped and darkened it to show it switched off. Our version is also <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.',
     tryIt: { type: 'fade', over: 'lamp.jpg', title: 'Try this: switch it on', ask: 'Drag the slider to turn the lamp on.', ends: ['Off', 'On'],
       aha: 'Paint reflects light, but this glass lets it through. The color was chosen for how it looks with a bulb behind it.' } },
   history: [
@@ -17,7 +17,7 @@ LESSONS.push({
     { y: '1900', t: 'A prize in Paris', d: 'The Dragonfly wins a bronze medal at the world\'s fair in Paris.' },
     { y: '2007', t: 'Credit at last', d: 'The New-York Historical Society puts on a show about Driscoll and the "Tiffany Girls", based on her letters.' }
   ],
-  look: { img: 'lamp-close.jpg', alt: 'Close view of the wisteria shade, showing dark branches at the top and small glass petals below', by: 'The Wisteria lamp, closer. Each piece was wrapped in thin copper foil, then soldered to its neighbors.', dots: [
+  look: { img: 'lamp-close.jpg', alt: 'Close view of the wisteria shade, showing dark branches at the top and small glass petals below', by: 'The Wisteria lamp, closer. Each piece was wrapped in thin copper foil, then soldered to its neighbors. Photo by <a href="https://commons.wikimedia.org/wiki/File:Wisteria_Tiffany_Studios_Lamp.jpg" target="_blank" rel="noopener">Fopseh</a>, cropped, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.', dots: [
     { x: 45, y: 14, t: 'The dark lines hold it up', d: 'These lines are metal, not paint. At the top they get thick and turn into branches.' },
     { x: 25, y: 62, t: 'No two blues match', d: 'The petals run from nearly white to deep violet. Someone picked every piece of glass by eye.' },
     { x: 80, y: 88, t: 'The edge is uneven', d: 'The bottom follows the petals instead of a straight line, so the flowers seem to hang.' }] },

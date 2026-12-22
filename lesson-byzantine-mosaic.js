@@ -1,7 +1,7 @@
 LESSONS.push({
   id: 'byzantine-mosaic', style: 'Byzantine mosaic', skill: 'Building with small pieces', img: 'magi.jpg', pos: '58% 40%',
   alt: 'A mosaic of three men in bright patterned clothes and red caps, leaning forward as they carry gifts past palm trees on a gold background',
-  by: 'The Three Magi, Basilica of Sant\'Apollinare Nuovo, Ravenna, Italy, 500s. Photo by <a href="https://commons.wikimedia.org/wiki/File:Three_Magi_mosaic_-_Sant%27Apollinare_Nuovo_-_Ravenna_2016.jpg" target="_blank" rel="noopener">José Luiz Bernardes Ribeiro</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.',
+  by: 'The Three Magi, Basilica of Sant\'Apollinare Nuovo, Ravenna, Italy, 500s. Photo © <a href="https://commons.wikimedia.org/wiki/File:Three_Magi_mosaic_-_Sant%27Apollinare_Nuovo_-_Ravenna_2016.jpg" target="_blank" rel="noopener">José Luiz Bernardes Ribeiro</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.',
   pitch: 'Three kings made from thousands of tiny pieces of glass and stone. You start with one face.',
   story: { title: 'The people who were taken out', body: [
       'This church in Ravenna was built around 504 for a king called Theodoric. The walls had mosaics of his palace, with people standing in it.',
@@ -20,7 +20,7 @@ LESSONS.push({
     { x: 82, y: 33, t: 'The gold runs in circles', d: 'The rows bend around her head. That is what turns a yellow patch into a halo.' },
     { x: 40, y: 72, t: 'Round pearls', d: 'Most pieces are little squares, so a whole round one stands out like a real pearl.' }] },
   extras: [
-    { img: 'theodora.jpg', pos: '50% 30%', cap: 'Theodora began as an actress and became an empress. The gold disc is for power here. She was not a saint yet when it was made.', alt: 'The face of Empress Theodora in mosaic' },
+    { img: 'theodora.jpg', pos: '50% 30%', cap: 'Theodora began as an actress and became an empress. The gold disc is for power here. She was not a saint yet when it was made. Photo by <a href="https://commons.wikimedia.org/wiki/File:Theodora_mosaic_-_Basilica_San_Vitale_(Ravenna).jpg" target="_blank" rel="noopener">Petar Milošević</a>, cropped, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.', alt: 'The face of Empress Theodora in mosaic' },
     { link: 'https://pressbooks.pub/smarthistoryguidetobyzantineart/chapter/san-vitale-and-the-justinian-mosaic-2/', label: 'San Vitale and its mosaics, Smarthistory', cap: 'A walk through the church where Theodora and Justinian face each other.' }],
   words: [['Tessera', 'One small piece of a mosaic. More than one are tesserae.'], ['Gold tessera', 'Gold leaf sealed inside glass. Setting each one at a slight angle makes the wall sparkle.'], ['Epiphany', 'January 6, the day many Christians remember the three kings\' visit.']],
   practice: { mode: 'tile', title: 'Lay some tiles', body: 'Drag to lay a row of tiles. They turn to follow your hand.', start: 'Try going around the circle of gold that is already there.', colors: [['Gold', '#d9a62e'], ['Dark red', '#8d2f26'], ['Green', '#2f6f5e'], ['Blue', '#2c4c86'], ['Cream', '#efe2c4']],

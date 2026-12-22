@@ -21,7 +21,7 @@ LESSONS.push({
     { x: 65, y: 22, t: 'One pale wash', d: 'The sky is a single thin layer. He put it down and didn\'t touch it again.' }] },
   extras: [
     { img: 'boats.jpg', pos: '45% 50%', cap: 'Venetian Boats, about 1903 to 1908. The boat has eyes painted on its front.', alt: 'A dark blue boat with painted eyes, moored in Venice, with many masts behind it' },
-    { img: 'salute.jpg', pos: '80% 40%', cap: 'Santa Maria della Salute, Venice. The big church is almost lost behind the ropes and masts.', alt: 'Boats and rigging in front of a domed church' }],
+    { img: 'canal.jpg', pos: '35% 60%', cap: 'Venetian Canal, 1913. The tower is painted a second time, upside down, in the water. The Metropolitan Museum of Art.', alt: 'A sunny canal in Venice with a white bridge, a tall church tower and their reflections' }],
   words: [['Wash', 'A thin, even layer of watery paint.'], ['Wet on wet', 'Painting on damp paper, so that the edges melt.'], ['Lifting', 'Taking paint off again with a damp brush or a tissue.']],
   practice: { mode: 'wash', title: 'Lay one color over another', body: 'Drag to paint. The colors are see-through, so where they cross you get a new one.', start: 'Cross the blue with some yellow.', colors: [['Blue', '#5b93c9'], ['Yellow', '#f0cc5a'], ['Rose', '#dd8a86'], ['Violet', '#8f86bd']],
     drills: { new: 'Make green without having any green.', some: 'Wet the paper for a sky, then switch to dry for something sharp in front of it.', exp: 'Leave three bare spots and make them look like sunlight.' },
