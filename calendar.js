@@ -42,6 +42,13 @@ const PLAN = {
   39: ['rinpa-irises', 'It is the end of January, and hardly anything is in bloom around New York. So here are some irises that have been in bloom for 300 years.'],
   40: ['benin-plaques', 'In these weeks in 1897, Britain was getting ready to attack Benin City. The soldiers took more than a thousand plaques like this one out of the palace.'],
   41: ['friedrich-moon', 'Franz Schubert was born on this day in 1797. He wrote songs about walking alone at night, and a German painter was making pictures of the same thing.'],
+  42: ['hudson-river', 'Thomas Cole was born on this day in 1801. He came to America as a teenager, fell for the landscape and painted it on canvases as wide as a bed.'],
+  43: ['andean-weaving', 'Today is Candelaria, and in Puno, high up in Peru, the streets are full of dancers in costume. People in Peru have been making extraordinary cloth for thousands of years. Meet these four cats.'],
+  44: ['kintsugi', 'It is Setsubun in Japan, the last day of winter in the old calendar. People chase out the bad luck of the past year. This bowl had a bad year once too.'],
+  45: ['trompe-loeil', 'Facebook went online on this day in 2004. Here is somebody\'s wall from 1879, with messages, a photo spot and a few things taken down.'],
+  46: ['persian-painting', 'No birthday today, and no holiday. Just some birds who have to decide whether to stay home or go and see something amazing.'],
+  47: ['blue-and-white', 'Happy Lunar New Year. The Year of the Goat starts today, and a fish is one of the best things you can wish somebody.'],
+  48: ['perspective', 'On this day in 1497, there was a huge fire in the main square of Florence. People threw in mirrors, books and paintings. This small one was painted in the same city a few years earlier, and it is still here.'],
 };
 const FIRST = Object.keys(PLAN).map(Number);
 // days without a reason of their own bring an earlier lesson back, oldest first
