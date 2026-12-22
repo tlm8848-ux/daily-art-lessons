@@ -1,12 +1,14 @@
 // Gathers the app's files into www/. The lessons and pictures are the website's own, one folder up, so every lesson works with no connection.
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { buildSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 
 process.chdir(import.meta.dirname);
 const site = '..', out = 'www';
 rmSync(out, { recursive: true, force: true }); mkdirSync(out);
 for (const f of readdirSync(site)) if (/\.(webp|js|woff2)$/.test(f) || f === 'daybrush-logo.svg') cpSync(`${site}/${f}`, `${out}/${f}`);
 buildSync({ entryPoints: ['phone.js'], outfile: `${out}/phone.js`, bundle: true, minify: true, format: 'iife', target: 'safari16' });
+
+for (const f of readdirSync(out)) if (f.endsWith('.js')) transformSync(readFileSync(`${out}/${f}`, 'utf8'), { sourcefile: f }); // stops here if a file is broken
 
 let page = readFileSync(`${site}/index.html`, 'utf8');
 const swap = (from, to) => { if (!from.test(page)) throw new Error(`index.html changed: ${from} isn't there any more`); page = page.replace(from, to); };

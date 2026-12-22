@@ -123,11 +123,7 @@ const Account = (() => {
   // takes an account's pages off this device
   function clear() {
     const S = app.S; S.book.splice(0, S.book.length, ...S.book.filter(b => b.day === undefined)); S.D = {}; S.from = app.today();
-<<<<<<< HEAD
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail']) delete S[k]; removed.clear(); if (Phone) Phone.forget(); else try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
-=======
-    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail', 'owner']) delete S[k]; removed.clear(); report = null; try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
->>>>>>> 9051630a7e43b7f2cd4b9a52264b6caf07be8e69
+    for (const k of ['uid', 'prof', 'cloud', 'sub', 'all', 'name', 'mail', 'owner']) delete S[k]; removed.clear(); report = null; if (Phone) Phone.forget(); else try { caches.delete(SHELF).catch(() => {}); } catch {} state = ''; app.save(true); badge();
   }
   async function leave() { user = null; clearTimeout(timer); clear(); await db.auth.signOut({ scope: 'local' }); mode = 'in'; }
 
@@ -270,13 +266,8 @@ const Account = (() => {
     app = a; badge(); photos(); if (app.S.uid) mode = 'in'; if (/^\?help\b/.test(location.search)) mode = 'help';
     const begin = () => load().catch(() => { if (waiting()) nudge(); else set('failed'); });
     // a link from an email has to be read right away; otherwise the first screen comes first
-<<<<<<< HEAD
     if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) document.readyState === 'complete' ? setTimeout(begin, 300) : addEventListener('load', () => setTimeout(begin, 300));
-    addEventListener('hashchange', badge); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
-=======
-    if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) addEventListener('load', () => setTimeout(begin, 300));
     addEventListener('hashchange', () => { if (mode === 'people' && location.hash !== '#account') mode = 'in'; badge(); }); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
->>>>>>> 9051630a7e43b7f2cd4b9a52264b6caf07be8e69
   }
   return { start, touch, page, line, sub, all, photo, title };
 })();
