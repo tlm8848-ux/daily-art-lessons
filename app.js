@@ -37,7 +37,7 @@ const setup = () => `${lv().name}, ${(MATERIALS.find(m => m.id === S.mat) || MAT
 // asks for level and materials once, just before the first piece, and again only from "Change"
 const box = $('#box');
 function ask(label, done) {
-  box.innerHTML = `<h2 id="box-title">Before you make it</h2><p>The steps are written to fit your answers.</p>${radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, 'What will you use?')}<button class="btn go">${label}</button>`;
+  box.innerHTML = `<h2 id="box-title">Before you begin</h2>${radios('level', LEVELS, S.level, 'How much art have you made?')}${radios('mat', MATERIALS, S.mat, 'What will you use?')}<button class="btn go">${label}</button>`;
   let ok = false; box.querySelectorAll('.opts input').forEach(i => i.onchange = () => { S[i.name] = i.value; save(); });
   box.querySelector('.go').onclick = () => { ok = true; box.close(); }; box.onclose = () => { if (ok) { S.asked = true; save(); done(); } };
   box.showModal(); box.querySelector('.go').focus({ focusVisible: false });
@@ -47,20 +47,18 @@ async function readPhoto(file) {
   c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8);
 }
 
-// the front wall: the date, one artwork and its label
+// the front wall: the date, one artwork, its title and why it was chosen for today
 function cover(n) {
-  const l = lessonOf(n), me = at(n), done = piece(n), h = THEME[l.id];
-  view.innerHTML = `<section class="wall"><p class="when">${say(n)}</p>
-  <figure><img src="${l.img}" alt="${esc(l.alt)}"><figcaption>${l.by}</figcaption></figure>
-  <div class="label">${THEME.title(l, 'h1')}${h.own ? `<p class="own" lang="${h.lang}">${h.own}</p>` : ''}<p class="pitch"><b>${n === TODAY ? 'Why today?' : 'Why this day?'}</b> ${whyOf(n)}</p>
-  ${done ? `<a class="btn go" id="start" href="#sketchbook">See it in your sketchbook</a><p class="small">Done for today. Next lesson in <span id="wait">${wait()}</span>. <a href="#${link(n, 'history')}">Go through it again</a></p>`
-  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Keep making' : 'Start'}</a><p class="small">The history first, then you make one. About ${lv().min} minutes.</p>`}</div></section>`;
+  const l = lessonOf(n), me = at(n), done = piece(n);
+  view.innerHTML = `<section class="wall"><figure><img src="${l.img}" alt="${esc(l.alt)}"></figure>
+  <div class="label"><p class="when">${say(n)}</p><h1>${l.style}</h1><p>${whyOf(n)}</p>
+  ${done ? `<p>You made this one. The next lesson opens in <span id="wait">${wait()}</span>.</p><a class="btn go" id="start" href="#sketchbook">Open my sketchbook</a><a class="quiet" href="#${link(n, 'history')}">See the lesson again</a>`
+  : `<a class="btn go" id="start" href="#${link(n, me.read ? 'make' : 'history')}">${me.read ? 'Continue' : 'Start'}</a>`}</div></section>`;
 }
 
-const square = (b, n) => { const l = b && LESSONS.find(x => x.style === b.style), name = say(n, { month: 'long', day: 'numeric' });
-  const cap = `<span>${say(n, { weekday: 'short', day: 'numeric' }).replace(/^(\d+) (\w+)$/, '$2 $1')}</span>`;
-  if (b) return `<li><button data-day="${n}" aria-label="${name}, ${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : `<i class="paint" style="--a:${THEME[l?.id]?.a || '#ff6540'}"></i>`}${cap}</button></li>`;
-  return n === TODAY ? `<li class="now"><a href="#today" aria-label="${name}, today, not made yet"><i>Today</i>${cap}</a></li>` : `<li class="gap"><a href="#day-${n}" aria-label="${name}, missed"><i></i>${cap}</a></li>`; };
+const square = (b, n) => { const l = b && LESSONS.find(x => x.style === b.style), name = say(n, { month: 'long', day: 'numeric' }), cap = `<span>${dateOf(n).getDate()}</span>`;
+  if (b) return `<li><button data-day="${n}" aria-label="${name}, ${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : `<i style="background:${TINT[l?.id] || '#999'}"></i>`}${cap}</button></li>`;
+  return `<li class="${n === TODAY ? 'now' : 'gap'}"><a href="#${n === TODAY ? 'today' : 'day-' + n}" aria-label="${name}, ${n === TODAY ? 'today, not made yet' : 'missed'}"><i></i>${cap}</a></li>`; };
 
 const P = {
 today() { cover(TODAY); },
@@ -69,8 +67,8 @@ sketchbook() {
   const total = TODAY - S.from + 1, full = months.flatMap(m => m.days).filter(piece).length, loose = S.book.filter(b => b.day === undefined);
   view.innerHTML = `<section class="page"><h1>Sketchbook</h1><p class="sum">${full === total ? (total === 1 ? 'Your first page is filled.' : `All ${total} pages filled.`) : full ? `${full} of ${total} pages filled.` : 'Make today\'s piece to fill your first page.'}</p>
   ${months.map(m => `<h2>${m.m}</h2><ol class="leaf">${m.days.map(n => square(piece(n), n)).join('')}</ol>`).join('')}
-  ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i class="paint"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
-  <p class="on"><a href="#past">Past lessons</a></p>
+  ${loose.length ? `<h2>Earlier pieces</h2><ol class="leaf">${loose.map(b => `<li><button data-loose="${S.book.indexOf(b)}" aria-label="${esc(b.style)}">${b.img ? `<img src="${esc(b.img)}" alt="">` : '<i style="background:#999"></i>'}<span>${esc(b.style)}</span></button></li>`).join('')}</ol>` : ''}
+  <p class="on"><a class="quiet" href="#past">Past lessons</a></p>
   <details class="extra" id="sets"><summary>Settings</summary>${radios('level', LEVELS, S.level, 'Your level')}${radios('mat', MATERIALS, S.mat, 'What you are using')}
   <label class="check"><input type="checkbox" id="buzz"${S.buzz ? ' checked' : ''}>Small vibrations on phones that support them</label>
   <p class="small">Your pages and photos are kept in this browser, on this device only.</p></details></section>`;
@@ -86,7 +84,7 @@ past(want) {
   : `<p class="sum">${l ? `${say(want, { month: 'long', day: 'numeric' })} was ${l.style}. ` : ''}Each lesson is free on its own day. A subscription will open the ones you missed, so you can fill those pages in.</p>
   <p class="soon">The subscription isn't ready yet. There is nothing to buy here, and nobody is being charged.</p>`}
   ${days.length ? `<ol class="days">${days.map(n => { const row = `<time>${say(n, { month: 'short', day: 'numeric' })}</time><b>${lessonOf(n).style}</b><small>${piece(n) ? 'Made' : S.own ? (n > TODAY ? 'Coming up' : 'Open') : 'Locked'}</small>`; return `<li${n === want ? ' class="want"' : ''}>${S.own ? `<a href="#day-${n}">${row}</a>` : `<div>${row}</div>`}</li>`; }).join('')}</ol>` : '<p>Daybrush just started, so there are no past lessons yet.</p>'}
-  <p class="on"><a href="#sketchbook">Back to your sketchbook</a></p></section>`;
+  <p class="on"><a class="quiet" href="#sketchbook">Back to your sketchbook</a></p></section>`;
   if (S.own) $('#own-off').onclick = () => { delete S.own; save(); go(); UI.toast('Testing view is off.'); };
 }};
 
@@ -199,7 +197,6 @@ function go() {
   const w = read(), h = location.hash, n = w.page === 'today' ? TODAY : w.n, dir = from ? Math.sign(w.d - from.d) : 0;
   if (from) places[from.h] = scrollY;
   if (w.part && cur !== n) { cur = n; photo = piece(n)?.img || null; }
-  document.documentElement.style.cssText = THEME.vars(n === undefined ? '' : lessonOf(n).id);
   document.body.classList.toggle('lesson', !!w.part); $('#bar').hidden = $('#foot').hidden = !w.part;
   document.querySelectorAll('#tabs a').forEach(a => a.dataset.tab === (w.page === 'today' ? 'today' : 'sketchbook') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (w.part) {
