@@ -1,0 +1,43 @@
+LESSONS.push({
+  id: 'ukiyo-e', style: 'Ukiyo-e', skill: 'Line and flat shape', img: 'wave.jpg', pos: '30% 50%',
+  alt: 'The Great Wave by Katsushika Hokusai: a huge clawed blue wave about to break over narrow boats, with a tiny Mount Fuji behind',
+  by: 'Katsushika Hokusai, The Great Wave off Kanagawa, 1831.',
+  pitch: 'Meet the Japanese woodblock print, see how it works, then make your own great wave. You will learn to say a lot with one clean line and a few flat colors.',
+  story: { title: 'Art for everyone in town', body: [
+      'Ukiyo-e means "pictures of the floating world". These prints were made in large numbers for ordinary city people, not only for the rich.',
+      'Hokusai was about 71 when he designed this one. An artist drew it, a carver cut the wooden blocks, a printer inked them and a publisher sold the result. Around 8,000 copies may have been printed.'],
+    tryIt: { type: 'zoom', x: 63.5, y: 68.9, s: 5, detail: 'wave-detail.jpg', title: 'Try this: find the mountain', ask: 'Drag the slider to move in.', ends: ['Whole print', 'Up close'],
+      aha: 'That small white peak is Mount Fuji, the tallest mountain in Japan. Hokusai shrank it to fit under the wave. One curve of line makes the sea look bigger than a mountain.' } },
+  history: [
+    { y: '1670s', t: 'The first prints', d: 'Hishikawa Moronobu makes the first ukiyo-e woodblock prints, in black ink only.' },
+    { y: '1765', t: 'Full color arrives', d: 'Suzuki Harunobu makes prints with many colors. Each color needs its own carved block, and a print can use ten or more.' },
+    { y: '1831', t: 'A new blue', d: 'Prussian blue, a pigment imported from Europe, has recently become widely available. Hokusai uses it for the Great Wave.' },
+    { y: '1868', t: 'Off to Europe', d: 'Japan opens up and its prints travel. Monet is influenced by them, and Van Gogh collects them and paints copies.' }
+  ],
+  look: { img: 'rain.jpg', alt: 'Sudden Shower over Shin-Ohashi Bridge by Hiroshige: people hurry across a wooden bridge under thin black lines of rain', by: 'Utagawa Hiroshige, Sudden Shower over Shin-Ohashi Bridge and Atake, 1857.', dots: [
+    { x: 55, y: 46, t: 'Rain made of lines', d: 'There is no grey wash. Thin straight lines at slightly different angles are enough to make you feel soaked.' },
+    { x: 42, y: 68, t: 'Flat color, no shadows', d: 'The bridge is one flat tan shape with dark lines on top. Nobody casts a shadow, yet you can read every part.' },
+    { x: 40, y: 6, t: 'Color that fades out', d: 'The black cloud melts into the sky. Printers wiped the ink on the block by hand to get this fade, called bokashi.' }] },
+  extras: [
+    { img: 'redfuji.jpg', pos: '70% 50%', cap: 'Hokusai, Fine Wind, Clear Morning, about 1831. A whole mountain from three flat colors.', alt: 'Red Mount Fuji against a blue sky with rows of white cloud' },
+    { img: 'wave.jpg', pos: '32% 40%', cap: 'The Great Wave again. Notice how the foam ends in little claws.', alt: 'Close view of the crest of the Great Wave' }],
+  words: [['Key block', 'The first block carved. It prints all the dark outlines.'], ['Bokashi', 'A smooth fade from strong color to none.'], ['Negative space', 'The empty area around things. Here, the open sky makes the wave feel huge.']],
+  practice: { mode: 'ink', title: 'One line, one flat color', body: 'Draw a closed shape with a single confident line. Then switch to Fill and tap inside it.', start: 'Close your shapes completely, or the color will leak out.', colors: [['Ink', '#1c3350'], ['Blue', '#2f6690'], ['Pale blue', '#a9c8d4'], ['Sand', '#e8cfa0'], ['Red', '#c4452f']],
+    drills: { new: 'Fill in the wave that is already drawn. Then add one small cloud of your own and fill that too.', some: 'Color the wave using only two blues, then add a second wave behind it with one unbroken line.', exp: 'Clear the page and draw a wave in five lines or fewer. Let the empty paper be the foam.' },
+    kit: { any: 'Off screen, draw slowly from the shoulder and do not go back over a line.', pencil: 'On paper, use a felt pen for lines and press evenly so the color stays flat.', paint: 'With paint, draw the line in ink or thin paint first. Let it dry before you fill.', screen: 'In your drawing app, put lines on a top layer and use the fill tool below.' } },
+  kit: { any: 'Something for dark lines and three flat colors: a dark blue, a pale blue and a sand color.', pencil: 'A dark pen, plus dark blue, pale blue and tan pencils or pastels.', paint: 'A fine brush, a flat brush, and blue, white and a sandy yellow. Gouache or poster paint works best.', screen: 'Any drawing app with layers, one hard-edged brush and the fill tool.' },
+  demoNote: "The demo is simplified from Hokusai's print. Printers also worked in this order: lines first, then one color at a time.",
+  steps: [
+    { t: 'Find the big curve', min: [3, 4, 5], new: 'Lightly draw one large hook shape on the left, like a hand about to grab. Let it fill more than half the page.', some: 'Draw the big hook, then a smaller hill of water in front. Leave the right side of the sky empty.', exp: 'Plan the hollow of the wave as carefully as the wave. That empty bowl is where the eye should land.', kit: { pencil: 'Press lightly. You will cover this.', paint: 'Use very thin blue.', screen: 'Sketch on its own layer.' } },
+    { t: 'Ink the outline', min: [3, 5, 9], new: 'Go over the shape in dark blue. At the top, end the foam in small hooks, like fingers.', some: 'Ink the outline and the claws of foam. Press harder on the curves and lighter at the ends.', exp: 'Vary line weight with purpose: heavy under the crest, thin on the foam. Aim for no corrections.', kit: { pencil: 'Use a pen if you have one.', paint: 'Use your finest brush.', screen: 'New layer, hard brush.' } },
+    { t: 'Lay in the sky', min: [2, 3, 5], new: 'Color the sky a flat sand color. Do not color the wave.', some: 'Color the sky sand, then make it slowly darker toward the horizon.', exp: 'Make a true bokashi fade: strong grey at the horizon and clean paper by the middle.', kit: { pencil: 'Shade in one direction only.', paint: 'Fade it with a damp, clean brush.', screen: 'Use fill, then one soft gradient.' } },
+    { t: 'Add the pale blue', min: [2, 4, 6], new: 'Fill the body of the water with pale blue. Leave the foam as white paper.', some: 'Fill the water with pale blue, and leave curved white stripes that follow the wave.', exp: 'Place pale blue as a middle tone. Shape the white stripes so they push the wave upward.', kit: { pencil: 'Keep an even pressure.', paint: 'Mix enough for the whole area first.', screen: 'Fill below the line layer.' } },
+    { t: 'Add the dark blue', min: [2, 4, 7], new: 'Fill the inside of the curl with dark blue. This makes it look deep.', some: 'Put dark blue inside the curl and in long curved stripes along the water.', exp: 'Limit yourself to two blues. Get depth from the pattern of dark and light, not from blending.', kit: { pencil: 'Build it in two layers.', paint: 'Use it thick and flat.', screen: 'No shading, only flat fill.' } },
+    { t: 'Finish the small things', min: [3, 5, 8], new: 'Draw a tiny mountain in the hollow, one thin boat and a few dots of spray.', some: 'Add the mountain, the boats and the spray. Keep the mountain much smaller than feels right.', exp: 'Use scale to tell the story: tiny mountain, fragile boats. Then remove one detail you do not need.', kit: { pencil: 'Leave the mountain top as bare paper.', paint: 'Flick white off the brush for spray.', screen: 'Put spray on the top layer.' } }],
+  checks: ['My outline is one steady line in most places', 'Each area is one flat color', 'There is empty space that I left on purpose', 'The small things make the wave look bigger'],
+  next: { new: 'Next time, print your wave: carve the lines into a clean foam food tray and ink it.', some: 'Next time, turn a photo of your street into three flat colors and one line.', exp: 'Next time, cut a real two-block print and line the blocks up by hand.' },
+  quiz: [
+    { q: 'Who were these prints mainly made for?', a: ['Ordinary city people', 'The emperor', 'European museums'], c: 0, why: 'They were made in large numbers and sold to the public.' },
+    { q: 'Why did a colorful print need many wooden blocks?', a: ['The wood wore out', 'Each color had its own block', 'Each artist carved one'], c: 1, why: 'Every color was printed separately, one on top of the other.' },
+    { q: 'What makes the wave look taller than a mountain?', a: ['Dark shadows', 'Tiny Fuji placed far below it', 'Bright red'], c: 1, why: 'Putting a small shape next to a large one changes how big both of them feel.' }]
+});

@@ -1,0 +1,43 @@
+LESSONS.push({
+  id: 'post-impressionism', style: 'Post-Impressionism', skill: 'Strokes with direction', img: 'starry.jpg', pos: '55% 35%',
+  alt: 'The Starry Night by Vincent van Gogh: a swirling blue night sky with glowing yellow stars over a village and a dark cypress tree',
+  by: 'Vincent van Gogh, The Starry Night, 1889. Museum of Modern Art, New York.',
+  pitch: 'Meet the painters who put feeling before accuracy, then paint a night sky that moves. You will learn to make every stroke point somewhere.',
+  story: { title: 'He called it a failure', body: [
+      'In June 1889 Vincent van Gogh was a patient at a hospital in Saint-Rémy, in the south of France. He looked out of his window before sunrise, then painted the sky from memory in the daytime.',
+      'He changed what he saw. The village is invented, and the moon that week was not a crescent. Months later he told a friend the picture was a failure. Today it is one of the best-known paintings in the world.'],
+    tryIt: { type: 'zoom', x: 49, y: 37, s: 5, detail: 'starry-detail.jpg', title: 'Try this: step into the sky', ask: 'Drag the slider and follow the strokes.', ends: ['Whole sky', 'Up close'],
+      aha: 'The sky is not blended at all. It is short lines of paint, and each one points the way the wind is going. Your eye follows them like arrows. That is the skill for today.' } },
+  history: [
+    { y: '1886', t: 'After Impressionism', d: 'The Impressionists hold their last group show. Van Gogh moves to Paris, sees the new painting and his dark colors turn bright.' },
+    { y: '1888', t: 'Two months in Arles', d: 'Paul Gauguin joins Van Gogh in the south of France. They argue about whether to paint from life or from imagination.' },
+    { y: '1889', t: 'The Starry Night', d: 'Van Gogh paints it in June in his ground-floor studio at the hospital in Saint-Rémy.' },
+    { y: '1910', t: 'The name arrives late', d: 'Critic Roger Fry puts on a London show called "Manet and the Post-Impressionists". Van Gogh, Gauguin, Cézanne and Seurat have all died by then.' }
+  ],
+  look: { img: 'wheat.jpg', alt: 'Wheat Field with Cypresses by Vincent van Gogh: golden wheat, dark cypress trees and rolling clouds', by: 'Vincent van Gogh, Wheat Field with Cypresses, 1889. Metropolitan Museum of Art, New York.', dots: [
+    { x: 24, y: 32, t: 'Clouds that roll', d: 'The strokes curl round and round, so still paint feels like moving air.' },
+    { x: 86, y: 38, t: 'A tree like a flame', d: 'Every stroke in the cypress points up. Direction alone makes it feel tall and alive.' },
+    { x: 34, y: 84, t: 'Wheat that leans', d: 'Short strokes tilt the same way, as if the wind has just passed over the field.' }] },
+  extras: [
+    { img: 'cezanne.jpg', pos: '45% 30%', cap: 'Paul Cézanne, Mont Sainte-Victoire, early 1900s. He built a mountain from blocks of color.', alt: 'A blue mountain above a plain made of patches of green and ochre' },
+    { img: 'gauguin.jpg', pos: '60% 50%', cap: 'Paul Gauguin, Vision after the Sermon, 1888. He made the grass red because it felt right.', alt: 'Women in white caps watch two figures wrestle on a bright red ground' }],
+  words: [['Directional stroke', 'A mark that points the way the form or the wind is moving.'], ['Expressive color', 'Color picked for how it feels, not for what is there.'], ['Impasto', 'Paint so thick that it stands up from the surface.']],
+  practice: { mode: 'flow', title: 'Make still marks move', body: 'Drag across the square. Each short stroke turns to follow your hand.', start: 'Try drawing around one center, over and over.', colors: [['Deep blue', '#27408b'], ['Blue', '#4f86c6'], ['Pale blue', '#b5d3e7'], ['Yellow', '#f3cf3a'], ['Green', '#3d5a45']],
+    drills: { new: 'Drag in circles around the center until you have a swirl. Change blue every few turns.', some: 'Make two swirls that push into each other, then put a yellow star in the gap between them.', exp: 'Show wind, a hill and a tree using direction alone. Use a single blue for all three.' },
+    kit: { any: 'Off screen, use short marks with small gaps. Turn the paper instead of your wrist.', pencil: 'On paper, make short firm lines side by side. Do not shade.', paint: 'With paint, load the brush well, press, pull a short way and lift.', screen: 'In your drawing app, use a brush that shows bristles, and make short strokes.' } },
+  kit: { any: 'Any paper or screen, and at least four colors: a dark blue, a light blue, a yellow and a dark green.', pencil: 'Soft pastels or thick pencils in two blues, yellow, white and dark green.', paint: 'A stiff brush and thick paint: blue, white, yellow and green. Skip the water.', screen: 'Any drawing app and one bristle brush at full opacity.' },
+  demoNote: "The demo is redrawn stroke by stroke from Van Gogh's Starry Night.",
+  steps: [
+    { t: 'Cover it in blue', min: [2, 3, 5], new: 'Fill the page with wide blue strokes. Use two or three different blues.', some: 'Fill the page with blues, a little lighter in the middle of the sky.', exp: 'Lay a broken blue ground with some warm grey in it, so later strokes have something to vibrate against.', kit: { pencil: 'Use the side of the pastel.', paint: 'Thin paint is fine for this layer.', screen: 'Use a very large brush.' } },
+    { t: 'Set the land', min: [2, 4, 6], new: 'Add dark hills across the bottom. Let your strokes follow the slope.', some: 'Add rolling hills, with strokes that run along each slope, and a few blocks for the village.', exp: 'Roll the hills against the direction of the sky. Keep the village small and mostly straight, for contrast.', kit: { pencil: 'Layer green over dark blue.', paint: 'Mix the dark from blue and green.', screen: 'Pick a blue that is nearly black.' } },
+    { t: 'Make the sky swirl', min: [3, 5, 9], new: 'Draw one big swirl in the middle with short curved strokes. Follow the curl round.', some: 'Make a large double swirl. Change between light and dark blue as you go around.', exp: 'Plan the main current first, then make every smaller stroke obey it or push against it.', kit: { pencil: 'Lift between every stroke.', paint: 'Use thick paint and short pulls.', screen: 'Pick a new blue every few strokes.' } },
+    { t: 'Light the stars', min: [3, 4, 7], new: 'Add yellow circles, then rings of short pale strokes around each one.', some: 'Add the moon and stars. Ring each with dashes, going from yellow to pale green to blue.', exp: 'Vary the size and strength of the halos so the eye travels around the sky instead of stopping.', kit: { pencil: 'Yellow over blue turns green, so leave gaps.', paint: 'Clean the brush before yellow.', screen: 'Start with your brightest yellow.' } },
+    { t: 'Raise the cypress', min: [2, 4, 6], new: 'Draw a tall dark tree on the left. Pull every stroke upward, like fire.', some: 'Build the cypress from long wavy upward strokes in dark green and brown. Let it cross the sky.', exp: 'Use the cypress to join land and sky. Its upward pull should balance the sideways flow.', kit: { pencil: 'Press hard for the darkest dark.', paint: 'Drag the brush up in one pull.', screen: 'Use long strokes with tapered ends.' } },
+    { t: 'Sharpen the rhythm', min: [3, 5, 7], new: 'Add a few dark lines on the hills and small yellow windows. Then stop.', some: 'Outline a hill or two, light some windows and repeat your strongest sky strokes.', exp: 'Find one place that feels still and one that feels too busy. Fix only those two.', kit: { pencil: 'Sharpen the tip first.', paint: 'Use the thin edge of the brush.', screen: 'Drop to a small brush.' } }],
+  checks: ['I can tell which way the wind is blowing', 'My strokes follow the shape of each thing', 'I used color for feeling somewhere', 'The tree and the sky move in different ways'],
+  next: { new: 'Next time, draw a single tree using only upward strokes.', some: 'Next time, paint your street at night with the sky doing something it never did.', exp: 'Next time, paint one place twice: once calm and once stormy, with the same colors.' },
+  quiz: [
+    { q: 'What gives the sky its movement?', a: ['Smooth blending', 'The direction of the strokes', 'A dark outline'], c: 1, why: 'Each stroke points along the current, so your eye keeps moving.' },
+    { q: 'How true to life is the village?', a: ['It is exact', 'It was copied from a photo', 'Van Gogh made it up'], c: 2, why: 'You could not see a village from his window. He added it for the picture.' },
+    { q: 'What does the name Post-Impressionism mean?', a: ['Painting for the post office', 'What came after Impressionism', 'Painting on posts'], c: 1, why: 'Roger Fry used it for painters who started from Impressionism and went their own way.' }]
+});
