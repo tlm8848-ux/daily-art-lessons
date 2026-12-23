@@ -36,8 +36,9 @@ jobs:
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
           xcrun simctl addmedia "$id" ../lamp.jpg
           xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
-            -resultBundlePath build/result.xcresult -parallel-testing-enabled NO test | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -150
+            -resultBundlePath build/iphone.xcresult -parallel-testing-enabled NO test | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -150
       - name: And on a simulated iPad
+        if: success() || failure()
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPad Pro 13' in x['name']][-1])")
@@ -46,6 +47,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
             -resultBundlePath build/ipad.xcresult -parallel-testing-enabled NO -skip-testing:AppUITests/AppUITests/test1Reminder test | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -100
       - name: Build for the App Store (unsigned)
+        if: success() || failure()
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
@@ -54,7 +56,11 @@ jobs:
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
       - name: Collect the screens
         if: always()
-        run: mkdir -p build/screens; xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/screens/iphone; xcrun xcresulttool export attachments --path build/ipad.xcresult --output-path build/screens/ipad
+        run: |
+          mkdir -p build/screens
+          for kind in iphone ipad; do
+            [ ! -e build/$kind.xcresult ] || xcrun xcresulttool export attachments --path build/$kind.xcresult --output-path build/screens/$kind
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -21,7 +21,6 @@
 		AE1799BBF59C1695E44F0830 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39F7C9C8EBF7C0DF3C51CA2 /* AppUITests.swift */; };
 		BFC3A73B4F35D3D1E0408536 /* PhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7AF925C6569B330321CDCD /* PhotoPicker.swift */; };
 		FF1B6E935EDFAA79CA748C3B /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 088249BB88EFAA06AF5225AD /* Localizable.strings */; };
-		FF57D8911D687F731FE581F9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0BE3BCBD7A496EFFD4162F2E /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,7 +34,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		0BE3BCBD7A496EFFD4162F2E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		1A7AF925C6569B330321CDCD /* PhotoPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoPicker.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -59,7 +57,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FF57D8911D687F731FE581F9 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,20 +71,11 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0F6C3464ED570D9E70972E0B /* iOS */ = {
-			isa = PBXGroup;
-			children = (
-				0BE3BCBD7A496EFFD4162F2E /* Foundation.framework */,
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
-				94A6F4F3175C565244E81CB9 /* Frameworks */,
 				6EBE64FC32AC3209650CD4E1 /* AppUITests */,
 			);
 			sourceTree = "<group>";
@@ -128,14 +116,6 @@
 			);
 			name = AppUITests;
 			path = AppUITests;
-			sourceTree = "<group>";
-		};
-		94A6F4F3175C565244E81CB9 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				0F6C3464ED570D9E70972E0B /* iOS */,
-			);
-			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -303,7 +283,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = art.daybrush.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -318,7 +304,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = art.daybrush.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
