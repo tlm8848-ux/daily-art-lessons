@@ -298,7 +298,7 @@ const MINE = +($('script[src*="app.js?v="]')?.getAttribute('src').match(/v=(\d+)
 let looked = 0, ready = 0, touched = 0;
 for (const e of ['pointerdown', 'keydown', 'scroll']) addEventListener(e, () => touched = Date.now(), { capture: true, passive: true });
 const move = (now = false) => {
-  if (ready <= MINE || read().part || box.open || $('#glass')?.open || saveFailed || !$('#toast').hidden || /access_token|code=/.test(location.href) || !now && !document.hidden && Date.now() - touched < 15000) return;
+  if (ready <= MINE || read().part || box.open || $('#glass')?.open || saveFailed || !$('#toast').hidden || Account.linking() || !now && !document.hidden && Date.now() - touched < 15000) return;
   if ([...document.querySelectorAll('.acct input, .acct textarea')].some(i => i.value && !['checkbox', 'hidden'].includes(i.type) && !i.hidden)) return;
   const [was, when] = (sessionStorage.getItem('daybrush-new') || '').split(' '); if (+was === ready && Date.now() - when < 12e4) return;
   sessionStorage.setItem('daybrush-new', `${ready} ${Date.now()}`);

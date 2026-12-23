@@ -6,7 +6,7 @@ const Account = (() => {
   const HOST = 'https://eolarkhvlodawusiaxgc.supabase.co', KEY = 'sb_publishable_Lq4v5YhiTHMEjMBcnbRhDw_qLAN4b1h', TERMS = 2;
   const MAIL = true; // Supabase sends email through Resend as noreply@daybrush.art; false makes "forgot password" take a message instead
   const MORNING = false; // the morning email; true once RESEND_API_KEY is set in Supabase
-  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {}, stopping = null;
+  let app = null, db = null, user = null, loading = null, timer = 0, running = null, again = false, state = '', mode = 'new', typed = {}, stopping = null, link = null;
   const removed = new Map(); // days taken out here, and when, so Undo has time to work
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const isData = s => !!s && s.startsWith('data:'), piece = d => app.S.book.find(b => b.day === d);
@@ -39,7 +39,7 @@ const Account = (() => {
 
   // the Supabase library is only fetched when someone has an account or opens the account page
   const load = () => loading ||= new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'supabase.js'; s.onload = yes; s.onerror = no; document.head.append(s); }).then(() => {
-    db = supabase.createClient(HOST, KEY, { auth: { flowType: 'implicit', storageKey: 'daybrush-account' } });
+    db = supabase.createClient(HOST, KEY, { auth: { flowType: 'implicit', detectSessionInUrl: false, storageKey: 'daybrush-account' } });
     db.auth.onAuthStateChange((what, session) => setTimeout(() => changed(what, session)));
     return db;
   }).catch(e => { loading = null; throw e; });
@@ -52,7 +52,6 @@ const Account = (() => {
 
   function changed(what, session) {
     const S = app.S, was = user?.id; user = session?.user || null;
-    if (what === 'PASSWORD_RECOVERY') { mode = 'reset'; location.hash = 'account'; }
     if (!user) { if (waiting()) nudge(); else if (S.uid) { set('out'); mode = 'in'; if (location.hash === '#account') page(); } else if (was) redraw(); return; }
     if (S.uid && S.uid !== user.id) clear(); // someone else's pages were here
     S.uid = user.id; S.mail = user.email; app.save(true); try { navigator.storage?.persist?.().catch(() => {}); } catch {} // asks the browser not to clear the sign-in when space runs low
@@ -173,6 +172,24 @@ const Account = (() => {
   // the link at the bottom of the email, which works without signing in
   const stop = () => { stopping = 'now'; page(); load().then(() => ok(db.rpc('stop_morning_email', { p_token: typed.stop }))).then(() => { stopping = 'done'; app.S.morning = false; app.save(true); }, () => { stopping = 'failed'; }).then(() => { if (mode === 'stop') page(); }); };
 
+  // Links in our emails carry the keys to an account, and anyone can send a link to their own. So a link signs in by itself only
+  // when this browser asked for it. Otherwise the page names the account and waits for a yes, before any pages go there.
+  const ASKED = 'daybrush-asked', asking = mail => { if (!Phone) try { localStorage.setItem(ASKED, mail.toLowerCase()); } catch {} }, asked = () => { try { return localStorage.getItem(ASKED); } catch { return null; } };
+  async function enter() {
+    const { access_token, refresh_token, type } = link; link.state = 'busy'; if (mode === 'link') page();
+    try { await ok(db.auth.setSession({ access_token, refresh_token })); } catch { if (link) link.state = 'failed'; if (mode === 'link') page(); return; }
+    await new Promise(r => setTimeout(r)); // changed() runs first, so the page knows who this is
+    link = null; try { localStorage.removeItem(ASKED); } catch {}
+    if (type === 'recovery') { mode = 'reset'; if (location.hash === '#account') page(); else location.hash = 'account'; } else { mode = 'in'; location.hash = 'sketchbook'; UI.toast("You're signed in."); }
+  }
+  async function arrive() {
+    const mine = link; mine.state = 'busy';
+    try { await load(); mine.mail = (await ok(db.auth.getUser(mine.access_token))).user.email; } catch { mine.state = 'failed'; if (mode === 'link') page(); return; } // the database says whose link it is, not the link
+    if (link !== mine) return; // they left the page
+    if (asked() === mine.mail.toLowerCase()) return enter();
+    mine.state = 'ask'; page();
+  }
+
   // The owner's page: who has an account and which days they made. The database refuses it to every other account.
   let report = null;
   const num = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -228,6 +245,13 @@ const Account = (() => {
       wrap(stopping === 'failed' ? "That didn't go through" : 'Morning emails', stopping === 'done' ? `<p class="sum">You won't get them any more. You can turn them back on whenever you like, on the Account page.</p>` : stopping === 'failed' ? '<p class="sum">Check your connection, then try again.</p><button class="btn go" id="again">Stop the emails</button>' : '<p class="sum">Turning them off…</p>');
       if ($('#again')) $('#again').onclick = stop; return;
     }
+    if (mode === 'link') {
+      if (link?.state === 'failed') return wrap("That link didn't work", `<p class="sum">Links work once, and only for a short time. Ask for a new one, or sign in with your password.</p>${other('in', user || waiting() ? 'Back to your account' : 'Sign in')}${other('forgot', 'Send a new link')}`);
+      if (link?.state !== 'ask') return wrap('Account', '<p>One moment…</p>');
+      const n = S.uid ? 0 : S.book.filter(b => b.day >= 0).length, swap = S.uid && S.mail && S.mail.toLowerCase() !== link.mail.toLowerCase(), lost = swap ? unsaved() : 0;
+      wrap('Is this your account?', `<p class="sum" style="overflow-wrap:anywhere">The link you opened signs this device in to ${esc(link.mail)}.</p><p>Only say yes if that's your email address.${n ? ` ${n === 1 ? 'The page' : `The ${n} pages`} on this device will go into that account.` : ''}${swap ? ` You'll be signed out of ${esc(S.mail)} here.${lost ? ` ${lost === 1 ? "One page isn't" : `${lost} pages aren't`} saved to it yet and would be lost.` : ''}` : ''}</p><button class="btn go" id="link-yes">Yes, sign in</button><button class="btn" id="link-no" style="margin-left:24px">No</button>`);
+      $('#link-yes').onclick = enter; $('#link-no').onclick = () => { link = null; mode = 'in'; location.hash = 'today'; }; return;
+    }
     if (waiting()) return wrap('Account', `<p class="sum">${esc(S.mail || '')}</p><p>${state === 'failed' ? "You're still signed in, but Daybrush can't reach your account right now. It will keep trying." : 'Opening your account…'}</p>`);
     if (user && mode === 'people') { wrap("Who's using Daybrush", `<div id="people">${report ? people(report) : '<p>One moment…</p>'}</div>${other('in', 'Back to your account')}`); return showPeople(); }
     if (user && mode === 'reset') {
@@ -260,7 +284,7 @@ const Account = (() => {
       wrap('Forgot your password?', MAIL ? `<p class="sum">We'll email you a link to choose a new one.</p><form>${emailBox()}${go}Send the link</button></form>${other('in', 'Back to sign in')}`
         : `<p class="sum">Still signed in on another phone or computer? Open Account there and choose Change password.</p><p>If not, leave your email. Reset links aren't automatic yet, so it can take a while, but we'll send you one. Your sketchbook stays safe in the meantime.</p><form>${emailBox()}${go}Ask for a link</button></form>${other('in', 'Back to sign in')}`);
       return form(async d => { const to = d.get('email').trim();
-        if (MAIL) { await ok(db.auth.resetPasswordForEmail(to, { redirectTo: SITE })); turn('sent'); } else { await ok(db.rpc('ask_for_help', { p_email: to, p_topic: 'password' })); turn('asked'); } });
+        if (MAIL) { asking(to); await ok(db.auth.resetPasswordForEmail(to, { redirectTo: SITE })); turn('sent'); } else { await ok(db.rpc('ask_for_help', { p_email: to, p_topic: 'password' })); turn('asked'); } });
     }
     if (mode !== 'new') mode = 'in';
     const loose = S.uid ? unsaved() : 0;
@@ -277,6 +301,7 @@ const Account = (() => {
     form(async d => {
       const young = { say: "You need to be 13 or older to have an account. You can still do every day's lesson without one." }, name = d.get('name').trim();
       if (sessionStorage.getItem('daybrush-young') || new Date(+d.get('by') + 13, d.get('bm') - 1, +d.get('bd')) > new Date()) { try { sessionStorage.setItem('daybrush-young', 1); } catch {} throw young; }
+      asking(d.get('email').trim());
       const r = await ok(db.auth.signUp({ email: d.get('email').trim(), password: d.get('password'), options: { data: { name, is_13_or_older: true, terms_version: TERMS, ...(d.get('morning') ? { morning: true } : {}) }, emailRedirectTo: SITE } }));
       if (r.user && !r.session && !r.user.identities?.length) throw new Error('User already registered'); // with email confirmation on, a taken address comes back like this instead of as an error
       typed = {}; if (r.session) { location.hash = 'sketchbook'; UI.toast(name ? `Welcome, ${name}. Your account is ready.` : 'Your account is ready.'); } else turn('sent');
@@ -288,8 +313,11 @@ const Account = (() => {
     const off = location.search.match(/[?&]stop=([0-9a-f-]{36})(?:&|$)/i); if (off) { mode = 'stop'; typed.stop = off[1]; history.replaceState(null, '', location.pathname + '#account'); setTimeout(stop); }
     const begin = () => load().catch(() => { if (waiting()) nudge(); else set('failed'); });
     // a link from an email has to be read right away; otherwise the first screen comes first
-    if (/access_token=|error_code=/.test(location.hash)) begin(); else if (app.S.uid) document.readyState === 'complete' ? setTimeout(begin, 300) : addEventListener('load', () => setTimeout(begin, 300));
-    addEventListener('hashchange', () => { if (['people', 'stop'].includes(mode) && location.hash !== '#account') mode = 'in'; badge(); }); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
+    if (/access_token=|error_code=/.test(location.hash)) { link = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); mode = 'link'; history.replaceState(null, '', location.pathname + '#account'); // the keys don't stay in the address
+      if (link.access_token) arrive(); else link.state = 'failed'; if (app.S.uid) begin(); } else if (app.S.uid) document.readyState === 'complete' ? setTimeout(begin, 300) : addEventListener('load', () => setTimeout(begin, 300));
+    addEventListener('hashchange', () => { if (['people', 'stop', 'link'].includes(mode) && location.hash !== '#account') { mode = 'in'; link = null; } badge(); }); addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.hidden ? unsaved() : true) sync(); });
   }
-  return { start, touch, page, line, sub, all, photo, title, morning };
+  // in the middle of a link from an email, which a move to a newer version would lose
+  const linking = () => !!link || mode === 'reset';
+  return { start, linking, touch, page, line, sub, all, photo, title, morning };
 })();
