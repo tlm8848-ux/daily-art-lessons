@@ -27,10 +27,18 @@ final class AppUITests: XCTestCase {
         if !match.waitForExistence(timeout: wait) { missing(text); XCTFail("The screen never says \(text)") }
     }
     func tap(_ label: String) { find(label).tap() }
+    // on a slow Mac a tap can land before the page is ready for it, so this taps again if nothing came of it
+    func tap(_ label: String, toSee next: String) {
+        for _ in 1...3 {
+            tap(label)
+            if web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", next)).firstMatch.waitForExistence(timeout: 20) { return }
+        }
+        missing(next); XCTFail("Tapping \(label) never showed \(next)")
+    }
 
     func test1Reminder() throws {
         app.launch(); says("New here?"); sleep(2); snap("01 Today")
-        tap("Remind me every day"); _ = find("No thanks"); sleep(1); snap("02 Reminder")
+        tap("Remind me every day", toSee: "No thanks"); sleep(1); snap("02 Reminder")
         // five minutes from now, so a slow simulator still gets there in time, on the time wheels
         let hour = web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Remind me at'")).allElementsBoundByIndex.last!
         hour.tap(); sleep(1); snap("03 Time")
@@ -51,7 +59,7 @@ final class AppUITests: XCTestCase {
     }
 
     func test2LessonAndPhoto() throws {
-        app.launch(); tap("Start today's lesson"); _ = find("How it happened"); sleep(2); snap("10 History")
+        app.launch(); tap("Start today's lesson", toSee: "How it happened"); sleep(2); snap("10 History")
         tap("Make one"); tap("Make it"); _ = find("Go to step 1"); sleep(1); snap("11 Warm-up"); tap("Go to step 1")
         for n in 2...6 { _ = find("Go to step \(n)"); sleep(4); snap("12 Step \(n - 1)"); tap("Go to step \(n)") }
         tap("I'm finished"); _ = find("Hang it up"); snap("13 Finish")
@@ -67,7 +75,9 @@ final class AppUITests: XCTestCase {
         first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(4); snap("16 Photo chosen")
         if first.exists { first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         _ = find("Your piece"); sleep(1); snap("17 Photo added")
-        tap("Put it in my sketchbook"); says("Your first page is filled"); sleep(1); snap("18 Sketchbook")
+        tap("Put it in my sketchbook"); sleep(4)
+        let later = web.buttons["No thanks"]; if later.exists { later.tap() } // asks about reminders when none is set yet
+        says("Your first page is filled"); sleep(1); snap("18 Sketchbook")
     }
 
     // the simulator has no camera, so this goes as far as iOS handing over: allowed, then a plain message

@@ -49,6 +49,7 @@ jobs:
           app=build/device/Build/Products/Release-iphoneos/App.app
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
       - name: And on a simulated iPad
+        if: success() || failure()
         timeout-minutes: 60
         run: bash walk.sh ipad 'iPad Pro 13' -skip-testing:AppUITests/AppUITests/test1Reminder
       - name: Collect the screens
