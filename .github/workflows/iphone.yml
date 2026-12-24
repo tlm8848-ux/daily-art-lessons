@@ -16,7 +16,7 @@ jobs:
       matrix:
         mac: [macos-26, xcode-27, macos-15, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 170
+    timeout-minutes: 220
     defaults:
       run:
         working-directory: iphone
@@ -29,17 +29,16 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
       - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
       - run: npm ci && node build.js && npx cap sync ios
-      - name: Walk through it on a simulated iPhone
-        timeout-minutes: 60
+      - name: Build it for the simulator
+        timeout-minutes: 40
         run: |
           set -o pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name']][-1])")
-          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
-          xcrun simctl addmedia "$id" ../lamp.jpg
           mkdir -p build
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
-            -resultBundlePath build/iphone.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 \
-            -parallel-testing-enabled NO test 2>&1 | tee build/iphone.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -150
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) build-for-testing 2>&1 | tee build/simulator.log | grep -E "error|\*\*" | tail -40
+      - name: Walk through it on a simulated iPhone
+        timeout-minutes: 70
+        run: bash walk.sh iphone 'Pro Max'
       - name: Build for the App Store (unsigned)
         if: success() || failure()
         timeout-minutes: 30
@@ -50,16 +49,8 @@ jobs:
           app=build/device/Build/Products/Release-iphoneos/App.app
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
       - name: And on a simulated iPad
-        timeout-minutes: 45
-        run: |
-          set -o pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPad Pro 13' in x['name']][-1])")
-          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
-          xcrun simctl addmedia "$id" ../lamp.jpg
-          mkdir -p build
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
-            -resultBundlePath build/ipad.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 \
-            -parallel-testing-enabled NO -skip-testing:AppUITests/AppUITests/test1Reminder test 2>&1 | tee build/ipad.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -100
+        timeout-minutes: 60
+        run: bash walk.sh ipad 'iPad Pro 13' -skip-testing:AppUITests/AppUITests/test1Reminder
       - name: Collect the screens
         if: always()
         run: |
