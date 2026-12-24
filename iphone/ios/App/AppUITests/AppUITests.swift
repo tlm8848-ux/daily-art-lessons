@@ -62,7 +62,10 @@ final class AppUITests: XCTestCase {
         says("isn't allowed to use the camera")
         tap("Choose a photo"); sleep(4); snap("16 Photo library")
         let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 20)); first.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 45)); sleep(3)
+        // iOS draws the photo library outside the app and says its pictures can't be tapped, so this taps the spot instead
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(4); snap("16 Photo chosen")
+        if first.exists { first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         _ = find("Your piece"); sleep(1); snap("17 Photo added")
         tap("Put it in my sketchbook"); says("Your first page is filled"); sleep(1); snap("18 Sketchbook")
     }
