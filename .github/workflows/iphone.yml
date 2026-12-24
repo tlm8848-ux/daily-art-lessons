@@ -4,7 +4,7 @@ on:
   push:
     branches: [iphone]
 permissions:
-  contents: write # only to keep the results on the iphone-results branches
+  contents: read
 concurrency:
   group: iphone-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +16,7 @@ jobs:
       matrix:
         mac: [macos-26, xcode-27, macos-15, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 120
+    timeout-minutes: 170
     defaults:
       run:
         working-directory: iphone
@@ -30,6 +30,7 @@ jobs:
       - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
       - run: npm ci && node build.js && npx cap sync ios
       - name: Walk through it on a simulated iPhone
+        timeout-minutes: 60
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name']][-1])")
@@ -37,9 +38,19 @@ jobs:
           xcrun simctl addmedia "$id" ../lamp.jpg
           mkdir -p build
           xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
-            -resultBundlePath build/iphone.xcresult -parallel-testing-enabled NO test 2>&1 | tee build/iphone.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -150
-      - name: And on a simulated iPad
+            -resultBundlePath build/iphone.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 \
+            -parallel-testing-enabled NO test 2>&1 | tee build/iphone.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -150
+      - name: Build for the App Store (unsigned)
         if: success() || failure()
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/device.log | tail -40
+          app=build/device/Build/Products/Release-iphoneos/App.app
+          du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
+      - name: And on a simulated iPad
+        timeout-minutes: 45
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPad Pro 13' in x['name']][-1])")
@@ -47,15 +58,8 @@ jobs:
           xcrun simctl addmedia "$id" ../lamp.jpg
           mkdir -p build
           xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build/sim \
-            -resultBundlePath build/ipad.xcresult -parallel-testing-enabled NO -skip-testing:AppUITests/AppUITests/test1Reminder test 2>&1 | tee build/ipad.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -100
-      - name: Build for the App Store (unsigned)
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/device.log | tail -40
-          app=build/device/Build/Products/Release-iphoneos/App.app
-          du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
+            -resultBundlePath build/ipad.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 \
+            -parallel-testing-enabled NO -skip-testing:AppUITests/AppUITests/test1Reminder test 2>&1 | tee build/ipad.log | grep -E "Test Case|error|XCT|\*\*|⚡️|Daybrush" | tail -100
       - name: Collect the screens
         if: always()
         run: |
@@ -64,20 +68,13 @@ jobs:
             [ ! -e build/$kind.xcresult ] || xcrun xcresulttool export attachments --path build/$kind.xcresult --output-path build/screens/$kind || true
           done
           for log in build/*.log; do [ ! -e "$log" ] || grep -vE "^    (cd|export|/Applications|builtin)" "$log" | tail -4000 > "build/screens/$(basename "$log")"; done
+      - name: Say what went wrong
+        if: failure()
+        run: |
+          grep -nE "error:|Assertion Failure|Test Case.*(passed|failed)|\*\* " build/*.log | cut -c1-400 | tail -80 || true
+          for list in $(find build/screens -name '*.txt'); do echo "=== $list"; grep -E "label:|value:" "$list" | cut -c1-200 | head -150; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screens-${{ matrix.mac }}
           path: iphone/build/screens
-      - name: Keep the results on a branch of their own
-        if: always()
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd build/screens
-          git init -q -b results
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Results for $GITHUB_SHA on ${{ matrix.mac }}"
-          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" results:iphone-results-${{ matrix.mac }}
