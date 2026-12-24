@@ -17,12 +17,12 @@ final class AppUITests: XCTestCase {
         snap("missing " + what)
         let list = XCTAttachment(string: app.debugDescription); list.name = "on screen"; list.lifetime = .keepAlways; add(list)
     }
-    func find(_ label: String, wait: TimeInterval = 45) -> XCUIElement {
+    func find(_ label: String, wait: TimeInterval = 90) -> XCUIElement {
         let match = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
         if !match.waitForExistence(timeout: wait) { missing(label); XCTFail("Can't find \(label)") }
         return match
     }
-    func says(_ text: String, wait: TimeInterval = 45) {
+    func says(_ text: String, wait: TimeInterval = 90) {
         let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         if !match.waitForExistence(timeout: wait) { missing(text); XCTFail("The screen never says \(text)") }
     }
@@ -50,7 +50,7 @@ final class AppUITests: XCTestCase {
         snap("04 Time set")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
         tap("Remind me")
-        let allow = springboard.buttons["Allow"]; XCTAssertTrue(allow.waitForExistence(timeout: 30)); snap("05 Asking"); allow.tap()
+        let allow = springboard.buttons["Allow"]; XCTAssertTrue(allow.waitForExistence(timeout: 90)); snap("05 Asking"); allow.tap()
         says("remind you at"); snap("06 Reminder set")
         XCUIDevice.shared.press(.home)
         let note = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Today: '")).firstMatch
@@ -65,12 +65,12 @@ final class AppUITests: XCTestCase {
         tap("I'm finished"); _ = find("Hang it up"); snap("13 Finish")
         tap("Take a photo")
         let no = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
-        XCTAssertTrue(no.waitForExistence(timeout: 30)); snap("14 Camera asks"); no.tap()
-        let ok = app.alerts.buttons["OK"]; XCTAssertTrue(ok.waitForExistence(timeout: 30)); snap("15 Camera refused"); ok.tap()
+        XCTAssertTrue(no.waitForExistence(timeout: 90)); snap("14 Camera asks"); no.tap()
+        let ok = app.alerts.buttons["OK"]; XCTAssertTrue(ok.waitForExistence(timeout: 90)); snap("15 Camera refused"); ok.tap()
         says("isn't allowed to use the camera")
         tap("Choose a photo"); sleep(4); snap("16 Photo library")
         let first = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 45)); sleep(3)
+        XCTAssertTrue(first.waitForExistence(timeout: 180)); sleep(3)
         // iOS draws the photo library outside the app and says its pictures can't be tapped, so this taps the spot instead
         first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(4); snap("16 Photo chosen")
         if first.exists { first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
@@ -83,13 +83,13 @@ final class AppUITests: XCTestCase {
     // the simulator has no camera, so this goes as far as iOS handing over: allowed, then a plain message
     func test3CameraAllowed() throws {
         app.resetAuthorizationStatus(for: .camera); app.launch(); tap("Sketchbook"); sleep(1); openFirstPage(); tap("New photo")
-        let yes = springboard.buttons["Allow"]; XCTAssertTrue(yes.waitForExistence(timeout: 30)); yes.tap()
+        let yes = springboard.buttons["Allow"]; XCTAssertTrue(yes.waitForExistence(timeout: 90)); yes.tap()
         says("have a camera"); snap("19 No camera in the simulator")
     }
 
     func openFirstPage() {
         let page = web.buttons.matching(NSPredicate(format: "label CONTAINS 'December' OR label CONTAINS 'January'")).firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 30)); page.tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 90)); page.tap()
     }
 
     func test4StillThereAfterRestart() throws {

@@ -7,7 +7,13 @@ id=$(xcrun simctl list devices available -j | MODEL="$model" python3 -c "import 
 mkdir -p build
 xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b | tail -3
 xcrun simctl addmedia "$id" ../lamp.jpg
-sleep 60 # a simulator that just started is still busy, and the tests can't begin until it answers
+# A simulator that just started keeps the Mac busy for minutes, and a busy one misses taps. Wait until it calms down, 15 minutes at most.
+for wait in $(seq 60); do
+  sleep 15
+  load=$(sysctl -n vm.loadavg | awk '{print $2}')
+  [ $((wait % 4)) = 0 ] && echo "Load $load on $(sysctl -n hw.ncpu) processors"
+  awk -v l="$load" -v n="$(sysctl -n hw.ncpu)" 'BEGIN { exit !(l < n * 0.75) }' && break
+done
 
 # a slow Mac sometimes can't start the tests at all; that is worth another go, a failed test isn't
 for try in 1 2 3; do

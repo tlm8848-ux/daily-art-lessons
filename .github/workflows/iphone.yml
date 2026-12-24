@@ -16,7 +16,7 @@ jobs:
       matrix:
         mac: [macos-26, xcode-27, macos-15, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 220
+    timeout-minutes: 250
     defaults:
       run:
         working-directory: iphone
@@ -37,7 +37,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) build-for-testing 2>&1 | tee build/simulator.log | grep -E "error|\*\*" | tail -40
       - name: Walk through it on a simulated iPhone
-        timeout-minutes: 70
+        timeout-minutes: 90
         run: bash walk.sh iphone 'Pro Max'
       - name: Build for the App Store (unsigned)
         if: success() || failure()
@@ -50,7 +50,7 @@ jobs:
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
       - name: And on a simulated iPad
         if: success() || failure()
-        timeout-minutes: 60
+        timeout-minutes: 80
         run: bash walk.sh ipad 'iPad Pro 13' -skip-testing:AppUITests/AppUITests/test1Reminder
       - name: Collect the screens
         if: always()
