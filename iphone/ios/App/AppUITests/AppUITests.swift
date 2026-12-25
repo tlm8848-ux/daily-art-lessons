@@ -40,7 +40,8 @@ final class AppUITests: XCTestCase {
         app.launch(); says("New here?"); sleep(2); snap("01 Today")
         tap("Remind me every day", toSee: "No thanks"); sleep(1); snap("02 Reminder")
         // five minutes from now, so a slow simulator still gets there in time, on the time wheels
-        let hour = web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Remind me at'")).allElementsBoundByIndex.last!
+        let hours = web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Remind me at'"))
+        let hour = hours.element(boundBy: 1).waitForExistence(timeout: 20) ? hours.element(boundBy: 1) : hours.firstMatch // the words, then the time itself
         hour.tap(); sleep(1); snap("03 Time")
         let soon = Date().addingTimeInterval(300), c = Calendar.current.dateComponents([.hour, .minute], from: soon)
         let wheels = app.pickerWheels; XCTAssertTrue(wheels.firstMatch.waitForExistence(timeout: 20))
