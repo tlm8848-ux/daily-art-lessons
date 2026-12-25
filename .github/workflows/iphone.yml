@@ -48,8 +48,48 @@ jobs:
             -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/device.log | tail -40
           app=build/device/Build/Products/Release-iphoneos/App.app
           du -sh $app; plutil -p $app/Info.plist; ls $app/PrivacyInfo.xcprivacy
-      - name: And on a simulated iPad
-        if: success() || failure()
+      - name: Collect the screens
+        if: always()
+        run: |
+          mkdir -p build/screens
+          for kind in iphone ipad; do
+            [ ! -e build/$kind.xcresult ] || xcrun xcresulttool export attachments --path build/$kind.xcresult --output-path build/screens/$kind || true
+          done
+          for log in build/*.log; do [ ! -e "$log" ] || grep -vE "^    (cd|export|/Applications|builtin)" "$log" | tail -4000 > "build/screens/$(basename "$log")"; done
+      - name: Say what went wrong
+        if: failure()
+        run: |
+          grep -nE "error:|Assertion Failure|Test Case.*(passed|failed)|\*\* " build/*.log | cut -c1-400 | tail -80 || true
+          for list in $(find build/screens -name '*.txt'); do echo "=== $list"; grep -E "label:|value:" "$list" | cut -c1-200 | head -150; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.mac }}
+          path: iphone/build/screens
+  ipad:
+    # after the iPhone, on a Mac of its own: both on one slow Mac was too much for it
+    needs: walk-through
+    if: "!cancelled()"
+    runs-on: macos-26-intel
+    timeout-minutes: 250
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
+      - run: npm ci && node build.js && npx cap sync ios
+      - name: Build it for the simulator
+        timeout-minutes: 40
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) build-for-testing 2>&1 | tee build/simulator.log | grep -E "error|\*\*" | tail -40
+      - name: Walk through it on a simulated iPad
         timeout-minutes: 80
         run: bash walk.sh ipad 'iPad Pro 13' -skip-testing:AppUITests/AppUITests/test1Reminder
       - name: Collect the screens
@@ -68,5 +108,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-${{ matrix.mac }}
+          name: screens-ipad
           path: iphone/build/screens
